@@ -38,6 +38,6 @@ Endereços locais:
 
 Os serviços web, API, n8n e PostgreSQL estão vinculados a `127.0.0.1`; esta configuração é só para desenvolvimento local. A seed cria categorias, fontes inativas e papéis/permissões, nunca usuários ou notícias de exemplo. `npm run admin:create` cria a primeira conta administrativa com senha digitada sem eco no terminal. Use bearer token obtido em `POST /api/v1/admin/auth/login`.
 
-Nesta máquina, Docker Desktop 4.101.0 foi instalado por usuário e WSL 2.6.3 está disponível. Portal, API, PostgreSQL e n8n estão disponíveis localmente. A API exige `JWT_SECRET`; a verificação de prontidão também consulta PostgreSQL. A aplicação não está publicada na internet.
+O script `admin:create` carrega explicitamente o `.env` da raiz do repositório, mesmo sendo executado pelo workspace `apps/api`. Nesta máquina, Docker Desktop 4.101.0 foi instalado por usuário e WSL 2.6.3 está disponível. Portal, API, PostgreSQL e n8n estão disponíveis localmente. A API exige `JWT_SECRET`; a verificação de prontidão também consulta PostgreSQL. A aplicação não está publicada na internet.
 
 Para encerrar, use `Ctrl+C` e `docker compose down`. Para apagar os bancos e os dados persistidos locais, `docker compose down -v` remove os volumes.
