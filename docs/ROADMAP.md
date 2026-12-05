@@ -11,7 +11,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 4 | Backend | API, autenticação e gestão de fontes/artigos | Concluída; API, RBAC, auditoria, concorrência e gates de publicação conectados ao PostgreSQL |
 | 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Concluída; feeds atuais de Gazeta Esportiva e Central do Timão verificados no ambiente local, validação de rede, deduplicação por URL, agendamento e histórico de coleta |
 | 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Concluída; agrupamento determinístico, pautas, alegações revisáveis e evidências auditadas |
-| 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento | Em implementação; Gemini estruturado, rubrica ponderada, bloqueios factuais, rastreabilidade, gate editorial e primeira matéria local publicada após revisão |
+| 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento; matérias de resultado incluem ficha da partida com placar, gols, escalações e arbitragem quando verificados | Em implementação; Gemini estruturado, rubrica ponderada, bloqueios factuais, rastreabilidade, gate editorial e ficha completa de Remo 0 x 3 Corinthians publicada localmente após revisão |
 | 8 | Publicação | Publicação, atualização, agendamento e idempotência | Em implementação; publicação manual idempotente, correções versionadas e agendamento com revalidação automática; integração n8n e interface editorial ainda pendentes |
 | 9 | Share Cards | Templates e três formatos, metadados, UTMs e eventos | Não iniciada |
 | 10 | Newsletter | Consentimento, double opt-in, envio e descadastro | Não iniciada |

@@ -201,14 +201,37 @@ a { color: inherit; text-decoration: none; }
 .score-result { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-size: 38px; font-weight: 900; letter-spacing: -.04em; }
 .score-result i { color: #aaa49b; font-size: 22px; font-style: normal; }
 .match-scorecard > small { grid-column: 1 / -1; color: #77736e; font-size: 9px; }
-.story-photo-credit { margin: 14px 0 0; color: #77736e; font-size: 9px; line-height: 1.7; }
-.story-photo-credit a { color: var(--red-dark); font-weight: 800; }
+.story-match-photo { margin: 18px 0 0; overflow: hidden; background: #1a1718; }
+.story-match-photo img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.story-match-photo figcaption { padding: 10px 12px; color: #77736e; font-size: 9px; }
+.story-match-photo a { color: var(--red-dark); font-weight: 800; }
 .story-video { display: grid; gap: 14px; margin-top: 38px; padding: 22px; background: var(--ink); color: #fff; }
 .story-video .eyebrow { margin: 0; color: #ff6879; font-size: 8px; letter-spacing: .14em; }
 .story-video h2 { margin: 6px 0 0; font-family: var(--display); font-size: 25px; font-weight: 900; }
 .story-video-frame { position: relative; aspect-ratio: 16 / 9; background: #090909; }
 .story-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .story-video > a { color: #ff9aa5; font-size: 10px; font-weight: 800; }
+.match-report-card { margin-top: 38px; border: 1px solid var(--line); background: #eeece7; }
+.match-report-heading { padding: 23px 25px 16px; border-bottom: 1px solid var(--line); }
+.match-report-heading .eyebrow { margin: 0; color: var(--red-dark); font-size: 8px; font-weight: 900; letter-spacing: .14em; }
+.match-report-heading h2 { margin: 7px 0 0; font-family: var(--display); font-size: 27px; font-weight: 900; }
+.match-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.match-facts > span { display: flex; flex-direction: column; gap: 5px; padding: 15px 25px; border-bottom: 1px solid var(--line); }
+.match-facts > span:nth-child(odd) { border-right: 1px solid var(--line); }
+.match-facts > span:nth-last-child(-n+2) { border-bottom: 0; }
+.match-facts small { color: #77736e; font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.match-facts strong { color: var(--ink); font-size: 11px; }
+.match-goal-timeline { padding: 18px 25px 12px; border-bottom: 1px solid var(--line); }
+.match-goal-timeline h3, .match-lineups h3 { margin: 0 0 12px; color: var(--ink); font-family: var(--display); font-size: 15px; font-weight: 900; }
+.match-goal-timeline p { display: grid; grid-template-columns: 135px 1fr; gap: 12px; margin: 0; padding: 9px 0; border-top: 1px solid #d9d5ce; color: #45413d; font-size: 10px; }
+.match-goal-timeline b { color: var(--red-dark); }
+.match-lineups { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--line); }
+.match-lineups > div { padding: 20px 25px; }
+.match-lineups > div + div { border-left: 1px solid var(--line); }
+.match-lineups p { margin: 0; color: #5d5852; font-size: 10px; line-height: 1.8; }
+.match-discipline, .match-data-source { margin: 0; padding: 14px 25px 0; color: #5d5852; font-size: 9px; line-height: 1.7; }
+.match-data-source { padding-top: 6px; padding-bottom: 19px; }
+.match-data-source a { color: var(--red-dark); font-weight: 800; }
 .story-credits { flex-basis: 100%; margin: 8px 0 0; color: #77736e; font-size: 9px; line-height: 1.7; }
 .story-credits a { color: var(--red-dark); }
 .story-content { max-width: 720px; margin-top: 39px; border-top: 1px solid var(--line); padding-top: 25px; }
@@ -320,6 +343,15 @@ a { color: inherit; text-decoration: none; }
   .score-result { gap: 7px; font-size: 31px; }
   .score-result i { font-size: 16px; }
   .story-video { padding: 16px; }
+  .match-report-heading { padding: 18px 16px 13px; }
+  .match-facts > span { padding: 12px 13px; }
+  .match-facts strong { font-size: 9px; line-height: 1.5; }
+  .match-goal-timeline { padding-inline: 15px; }
+  .match-goal-timeline p { grid-template-columns: 105px 1fr; gap: 8px; font-size: 9px; }
+  .match-lineups { grid-template-columns: 1fr; }
+  .match-lineups > div { padding: 15px; }
+  .match-lineups > div + div { border-top: 1px solid var(--line); border-left: 0; }
+  .match-discipline, .match-data-source { padding-inline: 15px; }
   .page-intro { padding-block: 24px 38px; }
   .page-intro h1 { font-size: clamp(46px, 13vw, 65px); }
   .page-intro > p:last-child { font-size: 11px; }
