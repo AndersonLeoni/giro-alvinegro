@@ -1,0 +1,26 @@
+# Plano de validação
+
+Este documento define o que será verificado nas fases de implementação; não afirma que testes já existam ou tenham sido executados.
+
+## Camadas
+
+- **Unitários**: schemas, transições de status, canonização de URL, deduplicação, score e gates editoriais, UTMs, montagem de metadados e idempotência.
+- **Integração**: Prisma/PostgreSQL, constraints e migrações; API e autorização; adaptadores com fixtures sanitizadas; armazenamento de mídia; webhooks autenticados.
+- **Contrato**: OpenAPI e schemas de entrada/saída; compatibilidade dos payloads entre n8n e API.
+- **E2E**: artigo publicado aparece na home/categoria/detalhe com fontes e metadados; quarentena não fica pública; formulário de newsletter confirma e permite descadastro; compartilhamento escolhe formato e registra evento permitido.
+- **Resiliência**: retries, backoff, timeout, indisponibilidade de fonte/provedor, falha de share card isolada, reexecução idempotente e restauração de backup.
+- **Segurança e privacidade**: RBAC, rate limits, sanitização, SSRF em URLs, segredo ausente dos logs, consentimento e retenção.
+- **Desempenho/acessibilidade**: páginas mobile, Core Web Vitals, navegação por teclado, contraste e carga nas rotas de leitura.
+
+## Gates antes do release
+
+1. Migrações aplicam e revertem/recuperam em banco descartável.
+2. Regras editoriais críticas e estados inválidos cobertos.
+3. Conteúdo em rascunho/quarentena jamais retornado pela API pública.
+4. Operações de publicação e geração repetidas não duplicam efeito.
+5. Fluxo de newsletter demonstra consentimento, confirmação e descadastro.
+6. Jobs e logs mantêm correlação sem expor credenciais ou dados pessoais.
+7. Backup é restaurado em ambiente isolado.
+8. Integrações externas têm testes com mocks e verificação manual controlada antes de ativar.
+
+Dados de fixture devem ser claramente fictícios e nunca alimentar páginas públicas de produção. Cada release registra comandos executados e resultados; nenhum status de teste é presumido.

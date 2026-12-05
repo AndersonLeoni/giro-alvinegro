@@ -1,0 +1,32 @@
+# Roadmap
+
+Escopo organizado conforme o documento mestre. Cada fase tem critérios de saída; dependências externas não configuradas são registradas como pendências, não simuladas.
+
+| Fase | Escopo | Saída verificável | Estado |
+|---|---|---|---|
+| 0 | Planejamento e arquitetura | Arquitetura, roadmap, modelo de dados, contratos, workflows, regras editoriais, segurança e plano de validação | Em preparação |
+| 1 | Infraestrutura | Aplicações esqueleto, configuração local, serviços e health checks | Aguardando autorização |
+| 2 | Banco | Schema Prisma, migrações e seed exclusivamente demonstrativo | Não iniciada |
+| 3 | Portal | Identidade, navegação e páginas públicas responsivas sem notícias falsas | Não iniciada |
+| 4 | Backend | API, autenticação e gestão de fontes/artigos | Não iniciada |
+| 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Não iniciada |
+| 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Não iniciada |
+| 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento | Não iniciada |
+| 8 | Publicação | Publicação, atualização, agendamento e idempotência | Não iniciada |
+| 9 | Share Cards | Templates e três formatos, metadados, UTMs e eventos | Não iniciada |
+| 10 | Newsletter | Consentimento, double opt-in, envio e descadastro | Não iniciada |
+| 11 | SEO e analytics | Metadados, sitemaps, dados estruturados e integrações configuradas | Não iniciada |
+| 12 | Dashboard | Operação editorial, fontes, execuções, compartilhamento e métricas | Não iniciada |
+| 13 | Validação | Testes unitários, integração, E2E, carga, segurança e recuperação | Não iniciada |
+| 14 | Implantação | Domínio, HTTPS, backups, monitoração e deploy documentado | Não iniciada |
+
+## Dependências transversais
+
+- Definição de domínio e ambiente de hospedagem para implantação.
+- Credenciais e termos de provedores para IA, e-mail, analytics e object storage.
+- Revisão de permissões/termos das fontes antes de ativar cada adaptador.
+- Licença ou autorização de imagens antes de usá-las em conteúdo publicado.
+
+## Regra de avanço
+
+Concluir e revisar uma fase antes de avançar para a seguinte. Mudanças de escopo atualizam este arquivo e os documentos afetados. O protocolo mestre exige autorização explícita antes da Fase 1.

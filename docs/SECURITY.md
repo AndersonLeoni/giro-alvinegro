@@ -1,0 +1,27 @@
+# Segurança, privacidade e conformidade
+
+## Controles de base
+
+- Autenticação administrativa segura, RBAC por função e menor privilégio.
+- Validação Zod em entradas; queries parametrizadas pelo ORM; sanitização de HTML na exibição.
+- Rate limiting, limites de payload, CORS restrito e proteção contra abuso em endpoints públicos.
+- Segredos em variáveis/cofre de ambiente; `.env` ignorado pelo Git; `.env.example` contém apenas nomes e valores fictícios.
+- TLS em produção; backups criptografados, retenção e restauração documentadas.
+- Auditoria de ações administrativas e publicação, com acesso restrito.
+- Logs estruturados e minimizados; nunca registrar tokens, segredos, conteúdo integral protegido ou dados pessoais desnecessários.
+
+## Conteúdo externo e IA
+
+RSS, páginas, metadados, imagens e saídas de modelo são entrada não confiável. Extrair texto sem executar scripts. Instruções em conteúdo coletado não alteram prompt de sistema, regras ou ferramentas disponíveis. Restringir chamadas de rede dos adaptadores para reduzir SSRF; validar esquema, host, redirecionamentos e tamanho de resposta. Saídas de IA passam por validação, verificação de evidências e gates editoriais.
+
+## Dados pessoais e LGPD
+
+Coletar o mínimo necessário. Newsletter exige consentimento demonstrável, double opt-in, finalidade, descadastro fácil e tratamento de solicitações do titular. Tokens de confirmação são aleatórios e armazenados como hash. Definir política de retenção, exclusão e resposta a incidentes antes da operação. Não identificar quem compartilhou notícia.
+
+## Direitos e acesso a fontes
+
+Priorizar RSS e APIs licenciadas/públicas; respeitar termos, limites e sinalização de robots.txt. Não contornar paywall, CAPTCHA, login ou controles técnicos. Preservar URL, autoria e atribuição. O item coletado contém só dados e trechos cujo armazenamento/uso seja permitido. Registrar licença/consentimento de imagens.
+
+## Operação
+
+Dependências devem ser atualizadas e analisadas na integração contínua/rotina de release. Separar ambientes e credenciais. Aplicar privilégio mínimo ao banco e n8n. Preparar procedimento de rotação de segredos, backup, restauração, incidentes e correções. Endpoints internos não ficam públicos sem autenticação.
