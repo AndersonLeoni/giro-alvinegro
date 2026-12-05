@@ -16,9 +16,12 @@ const sources = [
   { slug: 'meu-timao', name: 'Meu Timão', baseUrl: 'https://www.meutimao.com.br', type: 'WEBSITE' as const },
   { slug: 'ge', name: 'GE', baseUrl: 'https://ge.globo.com/futebol/times/corinthians/', type: 'WEBSITE' as const },
   { slug: 'uol-esporte', name: 'UOL Esporte', baseUrl: 'https://www.uol.com.br/esporte/futebol/times/corinthians/', type: 'WEBSITE' as const },
-  { slug: 'uol-corinthians-rss', name: 'UOL Esporte · Corinthians (RSS)', baseUrl: 'https://rss.esporte.uol.com.br/futebol/clubes/corinthians.xml', type: 'RSS' as const },
+  { slug: 'gazeta-corinthians-rss', name: 'Gazeta Esportiva · Corinthians (RSS)', baseUrl: 'https://www.gazetaesportiva.com/times/corinthians/feed/', type: 'RSS' as const },
+  { slug: 'central-do-timao-rss', name: 'Central do Timão (RSS)', baseUrl: 'https://centraldotimao.com.br/feed/', type: 'RSS' as const },
   { slug: 'espn-brasil', name: 'ESPN Brasil', baseUrl: 'https://www.espn.com.br/futebol/time/_/id/874/corinthians', type: 'WEBSITE' as const },
   { slug: 'lance', name: 'Lance!', baseUrl: 'https://www.lance.com.br/corinthians/', type: 'WEBSITE' as const },
+  { slug: 'cnn-brasil', name: 'CNN Brasil', baseUrl: 'https://www.cnnbrasil.com.br', type: 'WEBSITE' as const },
+  { slug: 'cbf-oficial', name: 'Confederação Brasileira de Futebol (CBF)', baseUrl: 'https://www.cbf.com.br', type: 'OFFICIAL' as const },
   { slug: 'corinthians-oficial', name: 'Sport Club Corinthians Paulista (oficial)', baseUrl: 'https://www.corinthians.com.br', type: 'OFFICIAL' as const },
 ];
 
@@ -55,8 +58,8 @@ try {
   for (const source of sources) {
     await prisma.source.upsert({
       where: { slug: source.slug },
-      update: { name: source.name },
-      create: { ...source, isActive: false, fetchIntervalMinutes: 5, trustWeight: 50 },
+      update: { name: source.name, ...(source.type === 'RSS' ? { baseUrl: source.baseUrl, trustWeight: source.slug === 'gazeta-corinthians-rss' ? 85 : 75 } : {}) },
+      create: { ...source, isActive: false, fetchIntervalMinutes: 5, trustWeight: source.type === 'RSS' ? (source.slug === 'gazeta-corinthians-rss' ? 85 : 75) : 50 },
     });
   }
 

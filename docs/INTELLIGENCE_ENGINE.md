@@ -14,7 +14,13 @@ Uma mesma URL canônica ou manchete normalizada idêntica encontrada em outra fo
 
 O motor cria uma alegação candidata a partir da manchete e registra como evidência a manchete ou o trecho RSS limitado, atribuído à fonte original. A postura inicial é `MENTIONS` e a classificação inicial é `UNVERIFIED`. Similaridade textual não decide se uma informação é verdadeira. Um editor pode vincular itens da mesma pauta à alegação, registrar postura `SUPPORTS`, `CONTRADICTS` ou `MENTIONS` por item e classificar como oficial, corroborada independentemente, atribuída, especulativa, conflitante ou não verificada; cada alteração é auditada. Corroboração exige duas fontes distintas favoráveis; conflito exige fontes distintas favorável e contrária; confirmação oficial exige fonte do tipo `OFFICIAL` favorável.
 
-Esta fase não extrai afirmações semânticas do corpo das matérias, não faz fact checking automatizado e não gera notícia. A chave do Gemini não é usada. Essas etapas precisam do motor editorial e da validação factual em fases posteriores.
+Esta fase não extrai afirmações semânticas do corpo completo das matérias nem faz fact checking automático: as classificações continuam dependendo de revisão editorial. A Fase 7 acrescenta geração estruturada com Gemini usando somente evidências aprovadas e mantém a publicação bloqueada até revisão e aprovação explícitas.
+
+## Fontes de desenvolvimento
+
+Os feeds RSS da Gazeta Esportiva (Corinthians) e da Central do Timão foram verificados e ativados no ambiente local. O primeiro ciclo trouxe itens recentes para processamento. Dois feeds antigos previamente cadastrados do UOL e do GE retornaram apenas publicações de 2016 e 2008; foram desativados, e os 60 registros históricos coletados por eles foram colocados em quarentena e suas pautas arquivadas. Itens RSS servem para descoberta e atribuição; só matérias originais revisadas e aprovadas entram no portal público.
+
+Para confirmar que os feeds cadastrados continuam atuais antes de habilitá-los em um ambiente novo, confira as publicações recentes nos próprios feeds. Eles permanecem inativos por padrão no seed.
 
 ## Rotas administrativas
 
