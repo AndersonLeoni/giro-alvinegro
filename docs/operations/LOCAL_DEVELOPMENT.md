@@ -31,6 +31,6 @@ Endereços locais:
 
 Os serviços web, API, n8n e PostgreSQL estão vinculados a `127.0.0.1`; esta configuração é só para desenvolvimento local. O endpoint de prontidão da API verifica somente o processo nesta fase. A conexão e a checagem do banco entram junto com o schema Prisma na Fase 2. O banco é provisionado vazio; não há dados de notícia.
 
-Nesta máquina, Docker Desktop 4.101.0 foi instalado por usuário e WSL 2.6.3 está disponível. Os builds de API e portal e a validação sintática do Compose foram concluídos. O motor ainda não foi iniciado: na primeira abertura, o Docker Desktop exige que o usuário aceite o acordo de assinatura. Depois dessa etapa, iniciar o Compose e conferir os health checks para concluir a Fase 1.
+Nesta máquina, Docker Desktop 4.101.0 foi instalado por usuário e WSL 2.6.3 está disponível. Portal, API, PostgreSQL e n8n foram iniciados e responderam aos health checks. A API verifica somente o processo neste estágio; a conexão e a checagem do banco entram junto com o schema Prisma na Fase 2. O banco foi provisionado vazio; não há dados de notícia. A aplicação está acessível apenas localmente, não publicada na internet.
 
 Para encerrar, use `Ctrl+C` e `docker compose down`. Para apagar os bancos e os dados persistidos locais, `docker compose down -v` remove os volumes.

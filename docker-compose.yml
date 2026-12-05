@@ -45,6 +45,12 @@ services:
       - "127.0.0.1:5678:5678"
     volumes:
       - n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
 
   api:
     build:
@@ -71,7 +77,8 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
-    command: ["npm", "run", "dev:web", "--", "--hostname", "0.0.0.0"]
+    working_dir: /app/apps/web
+    command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
     environment:
       PORT: 3000
     ports:

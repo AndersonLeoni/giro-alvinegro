@@ -6,7 +6,7 @@ Portal independente de notícias do Sport Club Corinthians Paulista, planejado p
 
 ## Estado do projeto
 
-O projeto está na **Fase 1 — Infraestrutura inicial**. Há esqueletos locais do portal e da API, mais PostgreSQL e n8n via Docker Compose. As fases de banco de dados da aplicação, portal editorial, coleta e publicação ainda não foram implementadas. Não há notícias reais nem fictícias servidas pelo portal.
+O projeto concluiu a **Fase 1 — Infraestrutura inicial**. Portal, API, PostgreSQL e n8n sobem localmente via Docker Compose. A prévia está disponível em http://localhost:3000 quando os serviços estiverem iniciados. O portal ainda não tem conteúdo editorial conectado e não serve notícias.
 
 ## Documentos
 
