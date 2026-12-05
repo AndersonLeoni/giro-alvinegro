@@ -10,8 +10,8 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 3 | Portal | Identidade, navegação e páginas públicas responsivas sem notícias falsas | Concluída; home, editorias, notícias, matéria e sobre com layout responsivo |
 | 4 | Backend | API, autenticação e gestão de fontes/artigos | Concluída; API, RBAC, auditoria, concorrência e gates de publicação conectados ao PostgreSQL |
 | 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Concluída; RSS/Atom, validação de rede, deduplicação por URL, agendamento local e histórico de coleta |
-| 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Em implementação; agrupamento determinístico, pautas, alegações não verificadas e revisão auditada |
-| 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento | Não iniciada |
+| 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Concluída; agrupamento determinístico, pautas, alegações revisáveis e evidências auditadas |
+| 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento | Em implementação; Gemini estruturado, rubrica ponderada, bloqueios factuais, rastreabilidade e gate de fila editorial |
 | 8 | Publicação | Publicação, atualização, agendamento e idempotência | Não iniciada |
 | 9 | Share Cards | Templates e três formatos, metadados, UTMs e eventos | Não iniciada |
 | 10 | Newsletter | Consentimento, double opt-in, envio e descadastro | Não iniciada |

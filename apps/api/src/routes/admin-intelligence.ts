@@ -6,6 +6,7 @@ import { paginationSchema, parseInput } from '../lib/validation.js';
 import { authenticate, currentAdmin, requirePermission } from '../plugins/auth.js';
 import { processPendingRawArticles, processRawArticle } from '../services/intelligence-engine.js';
 import { writeAudit } from '../services/audit.js';
+import { generateEditorialDraft } from '../services/editorial-generation.js';
 
 const clusterQuery = paginationSchema.extend({
   status: z.enum(['OPEN', 'MONITORING', 'RESOLVED', 'ARCHIVED']).optional(),
@@ -91,6 +92,15 @@ export async function adminIntelligenceRoutes(app: FastifyInstance) {
     if (!cluster) throw new ApiError(404, 'NOT_FOUND', 'Pauta não encontrada');
     const sourceIds = new Set(cluster.rawArticles.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => rawArticle.sourceId));
     return { data: { ...cluster, independentSourceCount: sourceIds.size } };
+  });
+
+  app.post('/admin/clusters/:id/generate-draft', {
+    preHandler: [authenticate, requirePermission('articles:write')],
+    schema: { tags: ['Produção editorial'], summary: 'Gera rascunho revisável a partir de pauta e evidências aprovadas', security: [{ bearerAuth: [] }], params: idParamsOpenApi, headers: { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 200 } } } },
+  }, async (request) => {
+    const { id } = parseInput(uuidParams, request.params);
+    const key = parseInput(z.string().trim().min(8).max(200), request.headers['idempotency-key']);
+    return generateEditorialDraft(id, currentAdmin(request).id, key);
   });
 
   app.patch('/admin/clusters/:id/claims/:claimId', {

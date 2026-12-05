@@ -101,6 +101,7 @@ enum AiPurpose {
 }
 
 enum AiGenerationStatus {
+  RUNNING   @map("running")
   COMPLETED @map("completed")
   FAILED    @map("failed")
 
@@ -509,6 +510,9 @@ model Article {
   content           String              @db.Text
   status            ArticleStatus       @default(DRAFT)
   editorialScore    Int?                @map("editorial_score")
+  seoTitle          String?              @map("seo_title") @db.VarChar(240)
+  seoDescription    String?              @map("seo_description") @db.VarChar(320)
+  seoKeywords       String[]             @default([]) @map("seo_keywords")
   version           Int                 @default(1)
   categoryId        String              @map("category_id") @db.Uuid
   storyClusterId    String?             @map("story_cluster_id") @db.Uuid
@@ -582,6 +586,7 @@ model ArticleTag {
 model AiGeneration {
   id               String             @id @default(uuid()) @db.Uuid
   articleId        String?            @map("article_id") @db.Uuid
+  idempotencyKey   String?            @unique @map("idempotency_key") @db.VarChar(200)
   purpose          AiPurpose
   provider         String             @db.VarChar(100)
   model            String             @db.VarChar(160)

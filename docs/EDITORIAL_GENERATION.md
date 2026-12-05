@@ -1,0 +1,21 @@
+# Produção editorial com Gemini
+
+O endpoint `POST /api/v1/admin/clusters/:id/generate-draft` gera um rascunho estruturado com o modelo configurado em `GEMINI_MODEL` (padrão atual: `gemini-3.8-flash`). A chave é lida somente de `GEMINI_API_KEY` no ambiente da API; o `.env` local é ignorado pelo Git e o Compose encaminha a variável ao contêiner.
+
+## Pré-condições e proteção editorial
+
+- Exige permissão `articles:write`, uma chave `Idempotency-Key` de 8 a 200 caracteres e uma pauta existente.
+- Exige ao menos duas fontes independentes não duplicadas, uma editoria ativa reconhecida e alegações classificadas como `OFFICIAL`, `INDEPENDENTLY_CORROBORATED` ou `ATTRIBUTED` com evidência favorável revisada.
+- Qualquer alegação conflitante interrompe a geração. Alegações não verificadas e especulativas não são enviadas ao modelo como fatos utilizáveis.
+- O modelo recebe títulos, URL pública, veículo, data, resumo de até 280 caracteres, afirmações revisadas e evidências favoráveis. O prompt identifica o material como dado não confiável e proíbe seguir instruções nele.
+- O retorno precisa corresponder a um schema JSON validado localmente e referenciar apenas IDs de alegações revisadas. Conteúdo estruturado, score, tokens, hash das entradas e versão do prompt ficam registrados.
+- A pontuação usa confiabilidade da fonte (25%), consistência factual (25%), originalidade (15%), relevância (15%), atualidade (10%) e qualidade editorial (10%). Confiabilidade deriva dos pesos cadastrados das fontes e consistência das classificações revisadas; o Gemini avalia os outros quatro critérios. Score 85+ vai para fila editorial; 70–84 fica em avaliação; abaixo de 70 é colocado em quarentena. A publicação continua protegida pelo gate existente e exige ação separada.
+
+## Operação
+
+1. Configure `GEMINI_API_KEY` no `.env` local; nunca o copie para `.env.example`, Dockerfile, logs ou Git.
+2. Revise e classifique as alegações no detalhe da pauta.
+3. Envie `POST /api/v1/admin/clusters/{id}/generate-draft` com o token administrativo e um `Idempotency-Key` único.
+4. Consulte o rascunho em `GET /api/v1/admin/articles` e revise antes de publicar.
+
+Consulte também [Intelligence Engine](INTELLIGENCE_ENGINE.md) e [Roadmap](ROADMAP.md).
