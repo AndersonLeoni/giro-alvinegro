@@ -25,3 +25,14 @@ Priorizar RSS e APIs licenciadas/públicas; respeitar termos, limites e sinaliza
 ## Operação
 
 Dependências devem ser atualizadas e analisadas na integração contínua/rotina de release. Separar ambientes e credenciais. Aplicar privilégio mínimo ao banco e n8n. Preparar procedimento de rotação de segredos, backup, restauração, incidentes e correções. Endpoints internos não ficam públicos sem autenticação.
+
+## Implementação da API (Fase 4)
+
+- Senhas administrativas usam scrypt com salt aleatório; a API nunca retorna hash de senha.
+- JWT HS256 tem validade de 15 minutos e segredo de pelo menos 64 caracteres. O segredo é obrigatório e deve ser exclusivo por ambiente.
+- A autorização consulta usuário, papel e permissões atuais no banco em cada requisição protegida; contas inativas são recusadas.
+- Login tem limite de cinco tentativas por IP a cada 15 minutos; o limite global é 120 requisições por minuto. O armazenamento atual é em memória, apropriado para a instância local única.
+- CORS requer origens HTTP(S) explícitas e rejeita `*`. O corpo é limitado a 1 MiB; Helmet configura cabeçalhos de segurança.
+- Publicação exige estado `QUEUED`, avaliação `ELIGIBLE` com nota mínima de 85 e pelo menos duas fontes independentes. Publicação e retirada registram chave de idempotência única e auditoria na mesma transação.
+- Alterações editoriais usam ETag/`If-Match`; erros externos são sanitizados e correlacionados por `requestId`.
+- A conta inicial é criada manualmente por `npm run admin:create`; a seed instala papéis e permissões sem gerar credenciais padrão.

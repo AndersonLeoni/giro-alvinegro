@@ -6,7 +6,7 @@ Portal independente de notícias do Sport Club Corinthians Paulista, planejado p
 
 ## Estado do projeto
 
-As Fases 0–3 estão concluídas. O portal agora tem identidade visual, navegação, home, páginas de editorias e estados vazios para notícias/matérias. O banco local contém somente categorias e fontes inativas: ainda não há notícias reais publicadas. A prévia está disponível em http://localhost:3000 enquanto o Compose estiver ativo; ela ainda não está publicada na internet. Backend editorial, coleta e geração de notícias seguem nas próximas fases.
+As Fases 0–4 estão concluídas. O portal tem identidade visual, navegação e páginas de editorias. A API tem autenticação administrativa, permissões RBAC, gestão auditada de fontes e rascunhos versionados, além de leitura pública apenas para matérias publicadas. Ainda não existem notícias reais no banco. Prévia: http://localhost:3000; API docs: http://localhost:4000/api/docs/openapi.json. Ambos são locais e não estão publicados na internet.
 
 ## Documentos
 

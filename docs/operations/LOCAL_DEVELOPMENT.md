@@ -7,10 +7,10 @@
 
 ## Preparar
 
-Na raiz do repositório, copie `.env.example` para `.env`. Troque `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` e `N8N_ENCRYPTION_KEY` por valores locais próprios. Use a mesma senha de `APP_DB_PASSWORD` nas URLs `DATABASE_URL` e `SHADOW_DATABASE_URL`; ambas devem usar `localhost` quando os comandos Prisma forem executados no host. No PowerShell, gere uma chave com:
+Na raiz do repositório, copie `.env.example` para `.env`. Troque `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `JWT_SECRET` e `N8N_ENCRYPTION_KEY` por valores locais próprios. Use a mesma senha de `APP_DB_PASSWORD` nas URLs `DATABASE_URL` e `SHADOW_DATABASE_URL`; ambas devem usar `localhost` quando os comandos Prisma forem executados no host. Gere `JWT_SECRET` com:
 
 ```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
 ```
 
 Instale as dependências, inicie o banco e o n8n, valide o schema, gere o cliente, aplique a migration e cadastre a seed:
@@ -22,6 +22,7 @@ npm run db:validate
 npm run db:generate
 npm run db:migrate -- --name initial_schema
 npm run db:seed
+npm run admin:create
 docker compose up --build -d
 ```
 
@@ -30,12 +31,13 @@ Endereços locais:
 - Portal: http://localhost:3000
 - Saúde do portal: http://localhost:3000/api/health
 - API: http://localhost:4000/health/live
-- Prontidão inicial da API: http://localhost:4000/health/ready
+- Prontidão da API e do PostgreSQL: http://localhost:4000/health/ready
+- OpenAPI em JSON: http://localhost:4000/api/docs/openapi.json
 - n8n: http://localhost:5678 (conclua a configuração de usuário na primeira abertura)
 - PostgreSQL: localhost:5432; bancos `giro_app` e `n8n`
 
-Os serviços web, API, n8n e PostgreSQL estão vinculados a `127.0.0.1`; esta configuração é só para desenvolvimento local. O endpoint de prontidão da API verifica somente o processo nesta fase; a conexão da API com o banco entra na Fase 4. A seed da Fase 2 cria categorias e fontes inativas; não há notícias de demonstração.
+Os serviços web, API, n8n e PostgreSQL estão vinculados a `127.0.0.1`; esta configuração é só para desenvolvimento local. A seed cria categorias, fontes inativas e papéis/permissões, nunca usuários ou notícias de exemplo. `npm run admin:create` cria a primeira conta administrativa com senha digitada sem eco no terminal. Use bearer token obtido em `POST /api/v1/admin/auth/login`.
 
-Nesta máquina, Docker Desktop 4.101.0 foi instalado por usuário e WSL 2.6.3 está disponível. Portal, API, PostgreSQL e n8n responderam aos health checks; schema e seed Prisma da Fase 2 foram aplicados. A aplicação está acessível apenas localmente, não publicada na internet.
+Nesta máquina, Docker Desktop 4.101.0 foi instalado por usuário e WSL 2.6.3 está disponível. Portal, API, PostgreSQL e n8n estão disponíveis localmente. A API exige `JWT_SECRET`; a verificação de prontidão também consulta PostgreSQL. A aplicação não está publicada na internet.
 
 Para encerrar, use `Ctrl+C` e `docker compose down`. Para apagar os bancos e os dados persistidos locais, `docker compose down -v` remove os volumes.

@@ -1,30 +1,135 @@
-import Fastify from 'fastify';
-import { z } from 'zod';
-
-const environment = z
-  .object({
-    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-    HOST: z.string().default('127.0.0.1'),
-  })
-  .parse(process.env);
+import Fastify, { type FastifyError } from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import jwt from '@fastify/jwt';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import { randomUUID } from 'node:crypto';
+import { prisma } from '@giro-alvinegro/database';
+import { ApiError } from './lib/errors.js';
+import { environment } from './config.js';
+import { adminArticleRoutes } from './routes/admin-articles.js';
+import { adminSourceRoutes } from './routes/admin-sources.js';
+import { authRoutes } from './routes/auth.js';
+import { publicRoutes } from './routes/public.js';
 
 const app = Fastify({
+  bodyLimit: 1_048_576,
+  genReqId: () => randomUUID(),
   logger: {
-    redact: ['req.headers.authorization', 'req.headers.cookie'],
+    redact: ['req.headers.authorization', 'req.headers.cookie', 'req.body.password', '*.password'],
   },
 });
 
-app.get('/health/live', async () => ({ status: 'ok', service: 'giro-api' }));
+await app.register(helmet);
+await app.register(cors, {
+  origin: environment.corsOrigins,
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  maxAge: 600,
+});
+await app.register(rateLimit, {
+  max: 120,
+  timeWindow: '1 minute',
+  errorResponseBuilder: () => ({ error: { code: 'RATE_LIMITED', message: 'Limite de requisições excedido' } }),
+});
+await app.register(jwt, {
+  secret: environment.JWT_SECRET,
+  sign: { algorithm: 'HS256', expiresIn: '15m', iss: 'giro-alvinegro-api', aud: 'giro-alvinegro-admin' },
+  verify: { algorithms: ['HS256'], allowedIss: 'giro-alvinegro-api', allowedAud: 'giro-alvinegro-admin' },
+});
+app.decorateRequest('adminIdentity', null);
+await app.register(swagger, {
+  openapi: {
+    openapi: '3.1.0',
+    info: {
+      title: 'Giro Alvinegro API',
+      version: '1.0.0',
+      description: 'API versionada para consulta pública e operação editorial do Giro Alvinegro.',
+    },
+    servers: [{ url: `http://localhost:${environment.PORT}`, description: 'Desenvolvimento local' }],
+    components: {
+      securitySchemes: {
+        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      },
+    },
+  },
+});
 
-app.get('/health/ready', async () => ({
-  status: 'ready',
-  checks: { process: 'ok' },
-  note: 'As dependências de dados serão verificadas na Fase 2.',
-}));
+app.get('/health/live', { schema: { hide: true } }, async () => ({ status: 'ok', service: 'giro-api' }));
+app.get('/health/ready', { schema: { hide: true } }, async (_request, reply) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return { status: 'ready', checks: { process: 'ok', database: 'ok' } };
+  } catch {
+    return reply.code(503).send({
+      error: { code: 'DEPENDENCY_UNAVAILABLE', message: 'A API está ativa, mas o banco de dados não está disponível', requestId: reply.request.id },
+    });
+  }
+});
+
+await app.register(publicRoutes, { prefix: '/api/v1' });
+await app.register(authRoutes, { prefix: '/api/v1' });
+await app.register(adminSourceRoutes, { prefix: '/api/v1' });
+await app.register(adminArticleRoutes, { prefix: '/api/v1' });
+
+app.get('/api/docs/openapi.json', { schema: { hide: true } }, async () => app.swagger());
+
+app.setNotFoundHandler((request, reply) => {
+  return reply.code(404).send({
+    error: { code: 'NOT_FOUND', message: 'Rota não encontrada', requestId: request.id },
+  });
+});
+
+app.setErrorHandler((error: FastifyError, request, reply) => {
+  if (error instanceof ApiError) {
+    return reply.code(error.statusCode).send({
+      error: {
+        code: error.code,
+        message: error.message,
+        requestId: request.id,
+        ...(error.details ? { details: error.details } : {}),
+      },
+    });
+  }
+
+  if (error.statusCode === 429) {
+    return reply.code(429).send({ error: { code: 'RATE_LIMITED', message: 'Limite de requisições excedido', requestId: request.id } });
+  }
+
+  if (error.validation) {
+    return reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Dados inválidos', requestId: request.id } });
+  }
+
+  if (error.statusCode === 400) {
+    return reply.code(400).send({ error: { code: 'BAD_REQUEST', message: 'Requisição inválida', requestId: request.id } });
+  }
+  if (error.statusCode === 413) {
+    return reply.code(413).send({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'O corpo da requisição excede o limite permitido', requestId: request.id } });
+  }
+  if (error.statusCode === 415) {
+    return reply.code(415).send({ error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Tipo de conteúdo não suportado', requestId: request.id } });
+  }
+
+  if (error.code === 'P2002') {
+    return reply.code(409).send({ error: { code: 'CONFLICT', message: 'Já existe um registro com esses dados', requestId: request.id } });
+  }
+  if (error.code === 'P2003') {
+    return reply.code(409).send({ error: { code: 'RELATION_CONFLICT', message: 'A alteração conflita com registros relacionados', requestId: request.id } });
+  }
+  if (error.code === 'P2025') {
+    return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Registro não encontrado', requestId: request.id } });
+  }
+
+  request.log.error({ requestId: request.id, errorName: error.name }, 'Falha não tratada na API');
+  return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Não foi possível concluir a solicitação', requestId: request.id } });
+});
+
+app.addHook('onClose', async () => prisma.$disconnect());
 
 try {
   await app.listen({ host: environment.HOST, port: environment.PORT });
 } catch (error) {
-  app.log.error(error, 'Não foi possível iniciar a API');
+  app.log.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Não foi possível iniciar a API');
+  await app.close();
   process.exitCode = 1;
 }

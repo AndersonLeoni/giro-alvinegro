@@ -1,0 +1,162 @@
+import type { FastifyInstance } from 'fastify';
+import { prisma } from '@giro-alvinegro/database';
+import { ApiError } from '../lib/errors.js';
+import { paginationSchema, parseInput } from '../lib/validation.js';
+import { z } from 'zod';
+
+const articleQuerySchema = paginationSchema.extend({
+  category: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+});
+
+const articleRelations = {
+  category: { select: { slug: true, name: true } },
+  sources: {
+    orderBy: [{ isPrimary: 'desc' as const }, { addedAt: 'asc' as const }],
+    include: { rawArticle: { include: { source: { select: { name: true, baseUrl: true } } } } },
+  },
+};
+
+function publicArticle(article: {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  summary: string | null;
+  content: string;
+  publishedAt: Date | null;
+  updatedAt: Date;
+  category: { slug: string; name: string };
+  sources: Array<{
+    isPrimary: boolean;
+    attributionText: string | null;
+    rawArticle: { sourceUrl: string; canonicalUrl: string | null; source: { name: string; baseUrl: string } };
+  }>;
+}) {
+  return {
+    id: article.id,
+    slug: article.slug,
+    title: article.title,
+    subtitle: article.subtitle,
+    summary: article.summary,
+    content: article.content,
+    publishedAt: article.publishedAt,
+    updatedAt: article.updatedAt,
+    category: article.category,
+    sources: article.sources.map(({ isPrimary, attributionText, rawArticle }) => ({
+      name: rawArticle.source.name,
+      url: rawArticle.canonicalUrl ?? rawArticle.sourceUrl,
+      publication: rawArticle.source.baseUrl,
+      attributionText,
+      isPrimary,
+    })),
+  };
+}
+
+export async function publicRoutes(app: FastifyInstance) {
+  app.get('/categories', {
+    schema: {
+      tags: ['Público'],
+      summary: 'Lista editorias ativas',
+    },
+  }, async () => {
+    const data = await prisma.category.findMany({
+      where: { isActive: true },
+      select: { slug: true, name: true, description: true, sortOrder: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+    return { data };
+  });
+
+  app.get('/articles', {
+    schema: {
+      tags: ['Público'],
+      summary: 'Lista matérias publicadas',
+      querystring: {
+        type: 'object',
+        properties: {
+          category: { type: 'string' },
+          cursor: { type: 'string', format: 'uuid' },
+          limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 },
+        },
+      },
+    },
+  }, async (request) => {
+    const query = parseInput(articleQuerySchema, request.query);
+    const category = query.category
+      ? await prisma.category.findFirst({ where: { slug: query.category, isActive: true }, select: { id: true } })
+      : null;
+    if (query.category && !category) throw new ApiError(404, 'NOT_FOUND', 'Editoria não encontrada');
+
+    if (query.cursor && !(await prisma.article.findUnique({ where: { id: query.cursor }, select: { id: true } }))) {
+      throw new ApiError(400, 'INVALID_CURSOR', 'Cursor inválido');
+    }
+
+    const articles = await prisma.article.findMany({
+      where: {
+        status: 'PUBLISHED',
+        publishedAt: { not: null },
+        ...(category ? { categoryId: category.id } : {}),
+      },
+      include: articleRelations,
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: query.limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+    const hasMore = articles.length > query.limit;
+    const page = hasMore ? articles.slice(0, query.limit) : articles;
+    return {
+      data: page.map(publicArticle),
+      nextCursor: hasMore ? page.at(-1)?.id ?? null : null,
+    };
+  });
+
+  app.get('/articles/:slug', {
+    schema: {
+      tags: ['Público'],
+      summary: 'Consulta matéria publicada e suas fontes',
+      params: { type: 'object', required: ['slug'], properties: { slug: { type: 'string' } } },
+    },
+  }, async (request) => {
+    const params = parseInput(z.object({ slug: z.string().min(1).max(220) }), request.params);
+    const article = await prisma.article.findFirst({
+      where: { slug: params.slug, status: 'PUBLISHED', publishedAt: { not: null } },
+      include: articleRelations,
+    });
+    if (!article) throw new ApiError(404, 'NOT_FOUND', 'Matéria não encontrada');
+    return { data: publicArticle(article) };
+  });
+
+  app.get('/categories/:slug/articles', {
+    schema: {
+      tags: ['Público'],
+      summary: 'Lista matérias publicadas de uma editoria',
+      params: { type: 'object', required: ['slug'], properties: { slug: { type: 'string' } } },
+      querystring: {
+        type: 'object',
+        properties: {
+          cursor: { type: 'string', format: 'uuid' },
+          limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 },
+        },
+      },
+    },
+  }, async (request) => {
+    const params = parseInput(z.object({ slug: z.string().min(1).max(120) }), request.params);
+    const query = parseInput(paginationSchema, request.query);
+    const category = await prisma.category.findFirst({ where: { slug: params.slug, isActive: true }, select: { id: true } });
+    if (!category) throw new ApiError(404, 'NOT_FOUND', 'Editoria não encontrada');
+
+    if (query.cursor && !(await prisma.article.findUnique({ where: { id: query.cursor }, select: { id: true } }))) {
+      throw new ApiError(400, 'INVALID_CURSOR', 'Cursor inválido');
+    }
+    const articles = await prisma.article.findMany({
+      where: { categoryId: category.id, status: 'PUBLISHED', publishedAt: { not: null } },
+      include: articleRelations,
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: query.limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+    const hasMore = articles.length > query.limit;
+    const page = hasMore ? articles.slice(0, query.limit) : articles;
+    return { data: page.map(publicArticle), nextCursor: hasMore ? page.at(-1)?.id ?? null : null };
+  });
+}

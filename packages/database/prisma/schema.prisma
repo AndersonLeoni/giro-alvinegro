@@ -254,6 +254,7 @@ model RolePermission {
 
 model AuditLog {
   id         String   @id @default(uuid()) @db.Uuid
+  idempotencyKey String? @unique @map("idempotency_key") @db.VarChar(200)
   actorId    String?  @map("actor_id") @db.Uuid
   action     String   @db.VarChar(120)
   targetType String   @map("target_type") @db.VarChar(100)
@@ -274,6 +275,7 @@ model Source {
   baseUrl               String       @map("base_url") @db.Text
   type                  SourceType
   isActive              Boolean      @default(false) @map("is_active")
+  version               Int          @default(1)
   fetchIntervalMinutes  Int          @default(5) @map("fetch_interval_minutes")
   trustWeight           Int          @default(50) @map("trust_weight")
   lastFetchedAt         DateTime?    @map("last_fetched_at") @db.Timestamptz(6)
@@ -454,6 +456,7 @@ model Article {
   content           String              @db.Text
   status            ArticleStatus       @default(DRAFT)
   editorialScore    Int?                @map("editorial_score")
+  version           Int                 @default(1)
   categoryId        String              @map("category_id") @db.Uuid
   storyClusterId    String?             @map("story_cluster_id") @db.Uuid
   heroMediaId       String?             @map("hero_media_id") @db.Uuid

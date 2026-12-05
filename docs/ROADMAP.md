@@ -8,7 +8,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 1 | Infraestrutura | Aplicações esqueleto, configuração local, serviços e health checks | Concluída; builds, Compose e health checks executados |
 | 2 | Banco | Schema Prisma, migrações e seed exclusivamente demonstrativo | Concluída; validação, geração, compilação, migration e seed executadas |
 | 3 | Portal | Identidade, navegação e páginas públicas responsivas sem notícias falsas | Concluída; home, editorias, notícias, matéria e sobre com layout responsivo |
-| 4 | Backend | API, autenticação e gestão de fontes/artigos | Não iniciada |
+| 4 | Backend | API, autenticação e gestão de fontes/artigos | Concluída; API, RBAC, auditoria, concorrência e gates de publicação conectados ao PostgreSQL |
 | 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Não iniciada |
 | 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Não iniciada |
 | 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento | Não iniciada |

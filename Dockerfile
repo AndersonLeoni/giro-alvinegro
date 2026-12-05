@@ -10,6 +10,9 @@ RUN npm ci
 
 COPY . .
 
+RUN DATABASE_URL="postgresql://giro_app:build_only@localhost:5432/giro_app?schema=public" npm run db:generate \
+    && npm run build --workspace @giro-alvinegro/database
+
 ENV NODE_ENV=development
 
 CMD ["npm", "run", "dev:api"]

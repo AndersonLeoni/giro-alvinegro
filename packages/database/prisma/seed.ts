@@ -21,6 +21,23 @@ const sources = [
   { slug: 'corinthians-oficial', name: 'Sport Club Corinthians Paulista (oficial)', baseUrl: 'https://www.corinthians.com.br', type: 'OFFICIAL' as const },
 ];
 
+const permissions = [
+  { key: 'sources:read', description: 'Consultar fontes cadastradas.' },
+  { key: 'sources:write', description: 'Criar, alterar e desativar fontes.' },
+  { key: 'articles:read', description: 'Consultar rascunhos e matérias.' },
+  { key: 'articles:write', description: 'Criar e editar rascunhos.' },
+  { key: 'articles:publish', description: 'Publicar ou retirar matérias aprovadas.' },
+  { key: 'raw-articles:read', description: 'Consultar itens coletados.' },
+  { key: 'workflows:read', description: 'Consultar execuções de workflow.' },
+  { key: 'users:manage', description: 'Gerenciar contas administrativas.' },
+];
+
+const roles = [
+  { name: 'admin', description: 'Acesso administrativo completo.', permissions: permissions.map(({ key }) => key) },
+  { name: 'editor', description: 'Gestão editorial de rascunhos e consulta de fontes.', permissions: ['sources:read', 'articles:read', 'articles:write', 'raw-articles:read'] },
+  { name: 'analyst', description: 'Consulta de fontes, matérias, itens e workflows.', permissions: ['sources:read', 'articles:read', 'raw-articles:read', 'workflows:read'] },
+];
+
 try {
   for (const category of categories) {
     await prisma.category.upsert({
@@ -36,6 +53,34 @@ try {
       update: { name: source.name, baseUrl: source.baseUrl, type: source.type },
       create: { ...source, isActive: false, fetchIntervalMinutes: 5, trustWeight: 50 },
     });
+  }
+
+  const permissionIds = new Map<string, string>();
+  for (const permission of permissions) {
+    const saved = await prisma.permission.upsert({
+      where: { key: permission.key },
+      update: { description: permission.description },
+      create: permission,
+    });
+    permissionIds.set(permission.key, saved.id);
+  }
+
+  for (const role of roles) {
+    const savedRole = await prisma.role.upsert({
+      where: { name: role.name },
+      update: { description: role.description },
+      create: { name: role.name, description: role.description },
+    });
+
+    for (const permissionKey of role.permissions) {
+      const permissionId = permissionIds.get(permissionKey);
+      if (!permissionId) throw new Error(`Permissão não cadastrada: ${permissionKey}`);
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId: savedRole.id, permissionId } },
+        update: {},
+        create: { roleId: savedRole.id, permissionId },
+      });
+    }
   }
 } finally {
   await prisma.$disconnect();
