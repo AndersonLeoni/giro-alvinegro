@@ -8,6 +8,7 @@ Informar com agilidade, atribuição clara, precisão e independência. O Giro A
 
 - Rotular cada afirmação relevante: oficial, corroborada independentemente, atribuída, especulativa, conflitante ou não verificada.
 - Rumor nunca vira confirmação. Atribuir claramente quem reportou o quê e quando.
+- Manchetes e similaridade textual são sinais para agrupar pautas, não evidência de que uma afirmação é verdadeira. Alegações novas ficam como não verificadas até revisão.
 - Não inventar falas, citações, números, estatísticas, datas, lesões ou valores. Citação direta exige texto e fonte verificáveis.
 - Preservar divergências; não combinar relatos incompatíveis em uma falsa certeza.
 - Bloquear informação sensível ou potencialmente danosa sem sustentação suficiente.
@@ -28,6 +29,7 @@ Informar com agilidade, atribuição clara, precisão e independência. O Giro A
 - 70–84: reprocessar e avaliar novamente; não publicar nesse estado.
 - Abaixo de 70: quarentena.
 - Conflito factual relevante, fonte insuficiente, schema inválido ou afirmação sem evidência: bloqueio independente da nota.
+- Classificação como corroborada exige duas fontes independentes favoráveis; classificação como oficial exige evidência favorável de fonte cadastrada como oficial; conflito exige evidência favorável e contrária de fontes independentes.
 - Quarentena não libera publicação até nova evidência e avaliação válida.
 
 ## Saída editorial

@@ -30,14 +30,17 @@ const permissions = [
   { key: 'articles:write', description: 'Criar e editar rascunhos.' },
   { key: 'articles:publish', description: 'Publicar ou retirar matérias aprovadas.' },
   { key: 'raw-articles:read', description: 'Consultar itens coletados.' },
+  { key: 'raw-articles:process', description: 'Normalizar, deduplicar e agrupar itens coletados.' },
+  { key: 'clusters:read', description: 'Consultar pautas, fontes e evidências.' },
+  { key: 'claims:review', description: 'Classificar evidências após revisão editorial.' },
   { key: 'workflows:read', description: 'Consultar execuções de workflow.' },
   { key: 'users:manage', description: 'Gerenciar contas administrativas.' },
 ];
 
 const roles = [
   { name: 'admin', description: 'Acesso administrativo completo.', permissions: permissions.map(({ key }) => key) },
-  { name: 'editor', description: 'Gestão editorial de rascunhos e consulta de fontes.', permissions: ['sources:read', 'sources:fetch', 'articles:read', 'articles:write', 'raw-articles:read'] },
-  { name: 'analyst', description: 'Consulta de fontes, matérias, itens e workflows.', permissions: ['sources:read', 'articles:read', 'raw-articles:read', 'workflows:read'] },
+  { name: 'editor', description: 'Gestão editorial de rascunhos e consulta de fontes.', permissions: ['sources:read', 'sources:fetch', 'articles:read', 'articles:write', 'raw-articles:read', 'raw-articles:process', 'clusters:read', 'claims:review'] },
+  { name: 'analyst', description: 'Consulta de fontes, matérias, itens e workflows.', permissions: ['sources:read', 'articles:read', 'raw-articles:read', 'clusters:read', 'workflows:read'] },
 ];
 
 try {

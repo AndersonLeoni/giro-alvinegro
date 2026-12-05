@@ -27,12 +27,15 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 - `POST /admin/sources/{id}/fetch`: coleta manual idempotente de feed RSS ativo. O agendador local também busca feeds ativos respeitando o intervalo da fonte.
 - `POST /admin/sources/{id}/fetch` exige `sources:fetch` e chave `Idempotency-Key`.
 - `GET /admin/raw-articles?status=&sourceId=`: itens descobertos, com metadados e trecho curto permitido.
+- `POST /admin/raw-articles/{id}/process`, `POST /admin/raw-articles/process-pending`: deduplica e agrupa itens descobertos.
+- `GET /admin/clusters?status=&topicKey=`, `GET /admin/clusters/{id}`: pautas, fontes, similaridade, linha do tempo e evidências.
+- `PATCH /admin/clusters/{id}/claims/{claimId}`: classifica alegação e registra postura (`SUPPORTS`, `CONTRADICTS`, `MENTIONS`) por `rawArticleId` da pauta após revisão; mudanças são auditadas.
 - `GET /admin/source-fetches?status=&sourceId=`: tentativas de coleta registradas, incluindo resultado e erro sanitizado.
 - `GET /admin/workflow-executions?status=&workflowKey=`: execuções do orquestrador n8n.
 - `GET|POST /admin/articles`, `GET|PATCH /admin/articles/{id}`: rascunhos e histórico versionado.
 - `POST /admin/articles/{id}/publish`: publica somente com estado `QUEUED`, avaliação `ELIGIBLE` de pelo menos 85 pontos e duas fontes independentes; exige `Idempotency-Key`.
 - `POST /admin/articles/{id}/retract`: retira artigo público, registra motivo e auditoria; exige `Idempotency-Key`.
-- `GET /admin/clusters/{id}` e `POST /admin/articles/{id}/evaluate` permanecem previstos para o motor editorial.
+- `POST /admin/articles/{id}/evaluate` e extração semântica de entidades permanecem previstos para etapas posteriores.
 
 ## Convenções
 
@@ -49,5 +52,6 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 - `sources:fetch`
 - `articles:read`, `articles:write`, `articles:publish`
 - `raw-articles:read`, `workflows:read`, `users:manage`
+- `raw-articles:process`, `clusters:read`, `claims:review`
 
 A seed cria papéis `admin`, `editor` e `analyst`, mas não cria contas ou senhas. O limite por IP e o agendador usam a instância local; uma implantação com réplicas precisará de armazenamento compartilhado e coordenação distribuída.

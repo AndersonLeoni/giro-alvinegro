@@ -6,9 +6,9 @@ n8n coordena agenda, chamadas e integrações; o backend valida domínio e persi
 |---|---|---|---|
 | WF01 Source Monitoring | Por fonte, padrão inicial 5 min configurável | Backend agenda feeds RSS ativos; coleta manual via `POST /api/v1/admin/sources/{id}/fetch` | Chave idempotente fonte/janela; intervalos por fonte |
 | WF02 Content Extraction | Itens descobertos | Normalizar via adaptador e persistir metadados permitidos | Não contornar acesso; URL/hash único |
-| WF03 Deduplication | Item normalizado | Hash, URL canônica e sinais textuais | Repetição não cria item |
-| WF04 Story Clustering | Item novo | Consultar engine, associar ou abrir cluster | Operação repetível com vínculo único |
-| WF05 Fact Checking | Cluster atualizado | Consolidar afirmações, atribuições, divergências e evidências | Conflito/insuficiência bloqueia promoção |
+| WF03 Deduplication | Item descoberto | URL canônica e status deduplicam republicações exatas | Repetição não cria item; republicação não conta como fonte independente |
+| WF04 Story Clustering | Item descoberto | Similaridade determinística de títulos e editoria associa ou abre pauta | Jaccard ≥ 0,45 e dois tokens relevantes comuns; janela de 72 horas |
+| WF05 Fact Checking | Pauta atualizada | Guardar títulos/excertos como evidências mencionadas; classificação editorial auditada | Alegação começa não verificada; manchetes semelhantes não confirmam fatos |
 | WF06 Editorial Generation | Pauta elegível | Solicitar rascunho estruturado com fontes | prompt/modelo versionados; sem publicação direta |
 | WF07 Quality Control | Rascunho | Calcular critérios, validar schema e regras | 85+ elegível, 70–84 reprocessar, <70 quarentena; conflitos bloqueiam |
 | WF08 Auto Publishing | Artigo elegível | Chamar serviço de publicação | Idempotency-Key; confirmar estado no backend |

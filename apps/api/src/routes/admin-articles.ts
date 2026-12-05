@@ -201,7 +201,7 @@ export async function adminArticleRoutes(app: FastifyInstance) {
         where: { id },
         include: {
           evaluations: { orderBy: { createdAt: 'desc' }, take: 1 },
-          sources: { include: { rawArticle: { select: { sourceId: true } } } },
+          sources: { include: { rawArticle: { select: { sourceId: true, status: true } } } },
         },
       });
       if (!current) throw new ApiError(404, 'NOT_FOUND', 'Matéria não encontrada');
@@ -210,7 +210,7 @@ export async function adminArticleRoutes(app: FastifyInstance) {
       if (!evaluation || evaluation.decision !== 'ELIGIBLE' || evaluation.totalScore < 85) {
         throw new ApiError(409, 'EDITORIAL_GATE_BLOCKED', 'A avaliação editorial não liberou a publicação');
       }
-      const independentSourceCount = new Set(current.sources.map(({ rawArticle }) => rawArticle.sourceId)).size;
+      const independentSourceCount = new Set(current.sources.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => rawArticle.sourceId)).size;
       if (independentSourceCount < 2) {
         throw new ApiError(409, 'INSUFFICIENT_SOURCES', 'A publicação exige evidências de pelo menos duas fontes independentes');
       }

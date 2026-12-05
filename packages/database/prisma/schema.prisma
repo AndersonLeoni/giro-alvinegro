@@ -45,6 +45,25 @@ enum StoryClusterStatus {
   @@map("story_cluster_status")
 }
 
+enum EvidenceClassification {
+  OFFICIAL                     @map("official")
+  INDEPENDENTLY_CORROBORATED   @map("independently_corroborated")
+  ATTRIBUTED                   @map("attributed")
+  SPECULATIVE                  @map("speculative")
+  CONFLICTING                  @map("conflicting")
+  UNVERIFIED                   @map("unverified")
+
+  @@map("evidence_classification")
+}
+
+enum EvidenceStance {
+  SUPPORTS     @map("supports")
+  CONTRADICTS  @map("contradicts")
+  MENTIONS      @map("mentions")
+
+  @@map("evidence_stance")
+}
+
 enum EntityType {
   PLAYER         @map("player")
   CLUB           @map("club")
@@ -324,6 +343,7 @@ model RawArticle {
   clusters       ClusterArticle[]
   articleSources ArticleSource[]
   entities       RawArticleEntity[]
+  claimEvidence  ClaimEvidence[]
 
   @@unique([sourceId, canonicalUrl])
   @@index([status, fetchedAt])
@@ -361,6 +381,7 @@ model RawArticleEntity {
 model StoryCluster {
   id             String               @id @default(uuid()) @db.Uuid
   subject        String               @db.VarChar(500)
+  topicKey       String?              @map("topic_key") @db.VarChar(80)
   status         StoryClusterStatus   @default(OPEN)
   confidence     Int?
   lastUpdatedAt  DateTime             @default(now()) @map("last_updated_at") @db.Timestamptz(6)
@@ -370,9 +391,41 @@ model StoryCluster {
   rawArticles    ClusterArticle[]
   entities       StoryClusterEntity[]
   articles       Article[]
+  claims         FactClaim[]
 
   @@index([status, lastUpdatedAt])
   @@map("story_clusters")
+}
+
+model FactClaim {
+  id             String                 @id @default(uuid()) @db.Uuid
+  storyClusterId String                 @map("story_cluster_id") @db.Uuid
+  text           String                 @db.VarChar(500)
+  normalizedHash String                 @map("normalized_hash") @db.VarChar(64)
+  classification EvidenceClassification @default(UNVERIFIED)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cluster        StoryCluster           @relation(fields: [storyClusterId], references: [id], onDelete: Cascade)
+  evidence       ClaimEvidence[]
+
+  @@unique([storyClusterId, normalizedHash])
+  @@index([classification, createdAt])
+  @@map("fact_claims")
+}
+
+model ClaimEvidence {
+  id           String        @id @default(uuid()) @db.Uuid
+  factClaimId  String        @map("fact_claim_id") @db.Uuid
+  rawArticleId String        @map("raw_article_id") @db.Uuid
+  stance       EvidenceStance @default(MENTIONS)
+  excerpt      String        @db.VarChar(500)
+  observedAt   DateTime      @default(now()) @map("observed_at") @db.Timestamptz(6)
+  factClaim    FactClaim     @relation(fields: [factClaimId], references: [id], onDelete: Cascade)
+  rawArticle   RawArticle    @relation(fields: [rawArticleId], references: [id], onDelete: Restrict)
+
+  @@unique([factClaimId, rawArticleId])
+  @@index([rawArticleId])
+  @@map("claim_evidence")
 }
 
 model ClusterArticle {

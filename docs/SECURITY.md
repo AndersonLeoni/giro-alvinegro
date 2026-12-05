@@ -44,3 +44,10 @@ Dependências devem ser atualizadas e analisadas na integração contínua/rotin
 - Cada resposta tem timeout de 10 segundos e limite de 2 MiB. XML com DTD/entidades é recusado e apenas metadados e até 280 caracteres de trecho são armazenados.
 - URL canônica por fonte evita duplicatas. Fontes da seed continuam inativas; ativar uma fonte exige cadastrar o URL do feed e validar permissões/termos.
 - O agendador respeita o intervalo da fonte e aplica backoff exponencial até seis horas; é de processo único e roda localmente. A execução distribuída requer locks/filas compartilhados antes de escalar réplicas.
+
+## Intelligence Engine (Fase 6)
+
+- Similaridade de título só sugere agrupamento de pauta; não confirma afirmações.
+- Uma cópia com a mesma URL canônica é marcada como duplicada e não aumenta a contagem de fontes independentes para publicação.
+- Evidências guardam URL, autoria da fonte, horário e um trecho curto. Toda afirmação nova começa `UNVERIFIED` e cada reclassificação manual fica auditada.
+- A classificação automática de editoria usa palavras-chave; ausência de classificação é permitida. Reconhecimento semântico e produção de matérias exigem a etapa editorial posterior.

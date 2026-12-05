@@ -10,10 +10,12 @@ import { ApiError } from './lib/errors.js';
 import { environment } from './config.js';
 import { adminArticleRoutes } from './routes/admin-articles.js';
 import { adminIngestionRoutes } from './routes/admin-ingestion.js';
+import { adminIntelligenceRoutes } from './routes/admin-intelligence.js';
 import { adminSourceRoutes } from './routes/admin-sources.js';
 import { authRoutes } from './routes/auth.js';
 import { publicRoutes } from './routes/public.js';
 import { pollDueRssSources } from './services/rss-ingestion.js';
+import { processPendingRawArticles } from './services/intelligence-engine.js';
 
 const app = Fastify({
   bodyLimit: 1_048_576,
@@ -73,10 +75,14 @@ await app.register(publicRoutes, { prefix: '/api/v1' });
 await app.register(authRoutes, { prefix: '/api/v1' });
 await app.register(adminSourceRoutes, { prefix: '/api/v1' });
 await app.register(adminIngestionRoutes, { prefix: '/api/v1' });
+await app.register(adminIntelligenceRoutes, { prefix: '/api/v1' });
 await app.register(adminArticleRoutes, { prefix: '/api/v1' });
 
 const ingestionTimer = setInterval(() => {
-  void pollDueRssSources().catch((error: unknown) => app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao verificar fontes RSS agendadas'));
+  void (async () => {
+    await pollDueRssSources();
+    await processPendingRawArticles(50);
+  })().catch((error: unknown) => app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao executar ingestão e agrupamento'));
 }, 60_000);
 ingestionTimer.unref();
 

@@ -5,14 +5,14 @@ PostgreSQL é a fonte de verdade; Prisma ORM 7 gerencia schema e migrações. Mo
 ## Entidades e relações
 
 - `User`, `Role`, `Permission`, `UserRole`, `RolePermission`, `AuditLog`: identidade administrativa, RBAC e auditoria.
-- `Source` 1:N `SourceFetch` e `RawArticle`: configuração da fonte, tentativas de coleta e itens originais normalizados. Restrição única de `(source_id, canonical_url)` quando URL existir; hash adicional para deduplicação.
-- `StoryCluster` N:M `RawArticle` via `ClusterArticle`; cluster tem assunto, entidades, status, confiança e timestamps.
+- `Source` 1:N `SourceFetch` e `RawArticle`: configuração da fonte, tentativas de coleta e itens originais normalizados. Restrição única de `(source_id, canonical_url)` quando URL existir; `content_hash` fica disponível como sinal adicional de comparação.
+- `StoryCluster` N:M `RawArticle` via `ClusterArticle`; cluster tem assunto, tema heurístico, entidades, status, confiança e timestamps. `FactClaim` agrupa alegações candidatas e `ClaimEvidence` liga cada alegação à manchete/trecho e fonte original.
 - `Article` N:M `RawArticle` via `ArticleSource`; `Article` 1:N `ArticleVersion`; artigos também relacionam `Category`, `Tag`, `MediaAsset` e opcionalmente `StoryCluster`.
 - `AiGeneration` e `EditorialEvaluation`: modelo/prompt versionados, entradas referenciadas, saída estruturada, notas por critério e resultado; sem guardar segredos.
 - `ShareCard` pertence a `Article`, chave idempotente `(article_id, format, template_version)`; `ShareEvent` guarda evento agregado/minimizado, sem identidade de quem compartilhou.
 - `NewsletterSubscriber`, `NewsletterCampaign`, `NewsletterDelivery`: consentimento, estado de confirmação, descadastro e resultado do envio. Tokens de confirmação/descadastro devem ser armazenados como hash.
 - `WorkflowExecution`, `SystemLog`, `SystemMetric`, `SeoMetric`: rastreabilidade operacional com retenção definida.
-- `Entity`, `RawArticleEntity`, `StoryClusterEntity`: entidades extraídas e vínculos estruturados; embeddings ficam para a Fase 6.
+- `Entity`, `RawArticleEntity`, `StoryClusterEntity`: entidades extraídas e vínculos estruturados; extração semântica e embeddings ficam para etapas posteriores.
 
 ## Regras de integridade
 
