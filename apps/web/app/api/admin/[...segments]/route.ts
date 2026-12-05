@@ -6,7 +6,18 @@ const allowedMethods = new Set(['GET', 'POST', 'PATCH', 'DELETE']);
 
 function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
-  return origin !== null && origin === new URL(request.url).origin;
+  if (!origin) return false;
+
+  try {
+    const originUrl = new URL(origin);
+    const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+    const requestHost = request.headers.get('host') || forwardedHost || new URL(request.url).host;
+    const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+    const requestProtocol = forwardedProto ? `${forwardedProto}:` : new URL(request.url).protocol;
+    return originUrl.host === requestHost.toLowerCase() && originUrl.protocol === requestProtocol;
+  } catch {
+    return false;
+  }
 }
 
 function jsonError(status: number, message: string) {
