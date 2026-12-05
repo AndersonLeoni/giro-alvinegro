@@ -17,6 +17,7 @@ export function SiteFooter() {
         <div className="site-container footer-bottom-inner">
           <span>© {new Date().getFullYear()} Giro Alvinegro</span>
           <span>Feito para quem vive o Timão.</span>
+          <Link href="/admin">Área editorial <span aria-hidden="true">↗</span></Link>
           <Link href="/sobre">Sobre o projeto <span aria-hidden="true">↗</span></Link>
         </div>
       </div>

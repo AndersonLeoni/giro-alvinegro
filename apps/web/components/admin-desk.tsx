@@ -1,0 +1,271 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+
+type AdminUser = { id: string; email: string; displayName: string; roles: string[]; permissions: string[] };
+type Article = { id: string; slug: string; title: string; subtitle: string | null; summary: string | null; content: string; status: string; version: number; createdAt: string; publishedAt: string | null; category?: { name: string; slug: string }; versions?: Array<{ version: number; changeReason: string; createdAt: string }> };
+type RawItem = { id: string; title: string; contentExcerpt: string | null; sourceUrl: string; status: string; fetchedAt: string; source: { id: string; name: string } };
+type Cluster = { id: string; subject: string; topicKey: string | null; lastUpdatedAt: string; _count: { rawArticles: number; claims: number } };
+type Source = { id: string; name: string; slug: string; baseUrl: string; type: string; isActive: boolean; fetchIntervalMinutes: number; lastFetchedAt: string | null; version: number };
+type Envelope<T> = { data: T; error?: { message?: string } };
+type View = 'overview' | 'articles' | 'clusters' | 'ingestion' | 'sources';
+type ArticleForm = Omit<Pick<Article, 'title' | 'subtitle' | 'summary' | 'content'>, 'subtitle' | 'summary'> & { subtitle: string; summary: string; correctionReason: string };
+
+const statusLabels: Record<string, string> = { DRAFT: 'Rascunho', EVALUATING: 'Em avaliação', QUEUED: 'Na fila', QUARANTINED: 'Quarentena', SCHEDULED: 'Agendada', PUBLISHED: 'Publicada', RETRACTED: 'Retirada' };
+const viewLabels: Record<View, string> = { overview: 'Visão geral', articles: 'Matérias', clusters: 'Pautas', ingestion: 'Coletas', sources: 'Fontes' };
+
+async function adminRequest<T>(path: string, init?: RequestInit): Promise<{ payload: Envelope<T>; etag: string | null }> {
+  const headers = new Headers(init?.headers);
+  if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const response = await fetch(`/api/admin/${path}`, { ...init, credentials: 'same-origin', cache: 'no-store', headers });
+  const payload = await response.json().catch(() => ({})) as Envelope<T>;
+  if (!response.ok) throw new Error(payload.error?.message ?? `A solicitação falhou (${response.status}).`);
+  return { payload, etag: response.headers.get('ETag') };
+}
+
+function formatDate(value: string | null | undefined) {
+  if (!value) return 'Ainda não coletada';
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
+}
+
+export function AdminDesk() {
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [view, setView] = useState<View>('overview');
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [clusters, setClusters] = useState<Cluster[]>([]);
+  const [rawItems, setRawItems] = useState<RawItem[]>([]);
+  const [sources, setSources] = useState<Source[]>([]);
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
+  const [articleEtag, setArticleEtag] = useState<string | null>(null);
+  const [form, setForm] = useState<ArticleForm | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const has = useCallback((permission: string) => Boolean(user?.permissions.includes(permission)), [user]);
+
+  const loadUser = useCallback(async () => {
+    try {
+      const { payload } = await adminRequest<AdminUser>('auth/me');
+      setUser(payload.data);
+    } catch {
+      setUser(null);
+    } finally {
+      setAuthReady(true);
+    }
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!user) return;
+    setBusy(true);
+    setError('');
+    try {
+      const jobs: Promise<void>[] = [];
+      if (has('articles:read')) jobs.push(adminRequest<Article[]>('articles?limit=50').then(({ payload }) => setArticles(payload.data)));
+      if (has('clusters:read')) jobs.push(adminRequest<Cluster[]>('clusters?limit=50&status=OPEN').then(({ payload }) => setClusters(payload.data)));
+      if (has('raw-articles:read')) jobs.push(adminRequest<RawItem[]>('raw-articles?limit=50&status=DISCOVERED').then(({ payload }) => setRawItems(payload.data)));
+      if (has('sources:read')) jobs.push(adminRequest<Source[]>('sources?limit=50').then(({ payload }) => setSources(payload.data)));
+      const outcomes = await Promise.allSettled(jobs);
+      const firstError = outcomes.find((item): item is PromiseRejectedResult => item.status === 'rejected');
+      if (firstError) setError(errorMessage(firstError.reason));
+    } finally {
+      setBusy(false);
+    }
+  }, [has, user]);
+
+  useEffect(() => { void loadUser(); }, [loadUser]);
+  useEffect(() => { if (user) void refresh(); }, [user, refresh]);
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError('');
+    try {
+      await adminRequest<{ user: AdminUser; expiresIn: number }>('auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+      setPassword('');
+      await loadUser();
+      setNotice('Sessão iniciada.');
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function logout() {
+    setBusy(true);
+    try { await adminRequest<{ ok: boolean }>('auth/logout', { method: 'POST', body: '{}' }); }
+    finally { setUser(null); setSelectedArticle(null); setBusy(false); }
+  }
+
+  async function openArticle(article: Article) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { payload, etag } = await adminRequest<Article>(`articles/${article.id}`);
+      setSelectedArticle(payload.data);
+      setArticleEtag(etag);
+      setForm({ title: payload.data.title, subtitle: payload.data.subtitle ?? '', summary: payload.data.summary ?? '', content: payload.data.content, correctionReason: '' });
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function saveArticle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedArticle || !form || !articleEtag) return;
+    setBusy(true); setError(''); setNotice('');
+    const body: Record<string, string> = { title: form.title, subtitle: form.subtitle, summary: form.summary, content: form.content };
+    if (selectedArticle.status === 'PUBLISHED') body.correctionReason = form.correctionReason;
+    try {
+      const { payload, etag } = await adminRequest<Article>(`articles/${selectedArticle.id}`, { method: 'PATCH', headers: { 'If-Match': articleEtag }, body: JSON.stringify(body) });
+      setSelectedArticle(payload.data); setArticleEtag(etag);
+      setForm((current) => current ? { ...current, correctionReason: '' } : current);
+      setNotice(selectedArticle.status === 'PUBLISHED' ? 'Correção versionada e registrada no histórico.' : 'Rascunho salvo com histórico de versão.');
+      await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function publishArticle() {
+    if (!selectedArticle) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await adminRequest(`articles/${selectedArticle.id}/publish`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:publish:${selectedArticle.id}:${crypto.randomUUID()}` } });
+      setNotice('Matéria publicada.'); setSelectedArticle(null); setForm(null); await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function processPending() {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { payload } = await adminRequest<{ processed: number; assigned: number; duplicates: number; quarantined: number }>('raw-articles/process-pending', { method: 'POST', body: JSON.stringify({ limit: 50 }) });
+      setNotice(`Lote processado: ${payload.data.processed} itens; ${payload.data.assigned} vinculados a pautas.`);
+      await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function processOne(item: RawItem) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await adminRequest(`raw-articles/${item.id}/process`, { method: 'POST' });
+      setNotice('Item processado e encaminhado para a pauta correspondente.'); await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function fetchSource(source: Source) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { payload } = await adminRequest<{ recordsFound: number; status: string }>(`sources/${source.id}/fetch`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:fetch:${source.id}:${crypto.randomUUID()}` } });
+      setNotice(`Coleta concluída para ${source.name}: ${payload.data.recordsFound} itens encontrados.`); await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function generateDraft(cluster: Cluster) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await adminRequest(`clusters/${cluster.id}/generate-draft`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:draft:${cluster.id}:${crypto.randomUUID()}` } });
+      setNotice('Rascunho gerado. Ele aparecerá na fila de matérias para revisão.'); setView('articles'); await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  const visibleViews = useMemo(() => ([
+    ...(has('articles:read') ? ['overview', 'articles'] as View[] : []),
+    ...(has('clusters:read') ? ['clusters'] as View[] : []),
+    ...(has('raw-articles:read') ? ['ingestion'] as View[] : []),
+    ...(has('sources:read') ? ['sources'] as View[] : []),
+  ]), [has]);
+
+  if (!authReady) return <main className="admin-shell"><div className="admin-container admin-loading">Abrindo área editorial…</div></main>;
+
+  if (!user) return (
+    <main className="admin-shell" id="conteudo">
+      <section className="admin-login-card">
+        <p className="eyebrow"><span className="red-dot" /> ÁREA RESTRITA</p>
+        <h1>Central editorial</h1>
+        <p>Entre com o acesso administrativo criado para o Giro Alvinegro.</p>
+        {error && <div className="admin-alert admin-alert-error" role="alert">{error}</div>}
+        <form onSubmit={login} className="admin-login-form">
+          <label>E-mail<input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+          <label>Senha<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          <button className="admin-primary-button" disabled={busy}>{busy ? 'Entrando…' : 'Entrar na central'}<span aria-hidden="true">↗</span></button>
+        </form>
+        <small>A sessão é protegida e expira após 15 minutos.</small>
+      </section>
+    </main>
+  );
+
+  return (
+    <main className="admin-shell" id="conteudo">
+      <div className="admin-container">
+        <header className="admin-topbar">
+          <div><p className="eyebrow"><span className="red-dot" /> GIRO ALVINEGRO · ADMINISTRAÇÃO</p><h1>Central editorial</h1></div>
+          <div className="admin-user"><span><strong>{user.displayName}</strong><small>{user.roles.join(' · ')}</small></span><button className="admin-quiet-button" onClick={() => void logout()} disabled={busy}>Sair</button></div>
+        </header>
+
+        <nav className="admin-tabs" aria-label="Seções da central editorial">
+          {visibleViews.map((item) => <button key={item} className={view === item ? 'active' : ''} onClick={() => { setView(item); setSelectedArticle(null); setNotice(''); setError(''); }}>{viewLabels[item]}{item === 'articles' && <span>{articles.length}</span>}{item === 'clusters' && <span>{clusters.length}</span>}{item === 'ingestion' && <span>{rawItems.length}</span>}</button>)}
+          <button className="admin-refresh" onClick={() => void refresh()} disabled={busy}>{busy ? 'Atualizando…' : 'Atualizar'}</button>
+        </nav>
+
+        {(error || notice) && <div className={`admin-alert ${error ? 'admin-alert-error' : 'admin-alert-success'}`} role={error ? 'alert' : 'status'}>{error || notice}</div>}
+
+        {view === 'overview' && <section className="admin-overview">
+          <div className="admin-welcome"><div><p className="eyebrow">OPERAÇÃO DE HOJE</p><h2>Da pauta à publicação, com controle editorial.</h2><p>Revise as fontes, acompanhe as pautas abertas e confira cada rascunho antes de publicar.</p></div><button className="admin-outline-button" onClick={() => setView('clusters')}>Ver pautas abertas <span>→</span></button></div>
+          <div className="admin-metrics"><button onClick={() => setView('articles')}><small>MATÉRIAS NO PAINEL</small><strong>{articles.length}</strong><span>abrir fila editorial ↗</span></button><button onClick={() => setView('clusters')}><small>PAUTAS ABERTAS</small><strong>{clusters.length}</strong><span>revisar assuntos ↗</span></button><button onClick={() => setView('ingestion')}><small>ITENS AGUARDANDO</small><strong>{rawItems.length}</strong><span>acompanhar coletas ↗</span></button><button onClick={() => setView('sources')}><small>FONTES ATIVAS</small><strong>{sources.filter((source) => source.isActive).length}</strong><span>ver fontes ↗</span></button></div>
+          <div className="admin-section-title"><div><p className="eyebrow">PRÓXIMAS AÇÕES</p><h2>Fila de matérias</h2></div><button className="admin-text-button" onClick={() => setView('articles')}>Abrir todas ↗</button></div>
+          <ArticleTable articles={articles.slice(0, 6)} onSelect={(article) => { void openArticle(article); setView('articles'); }} />
+        </section>}
+
+        {view === 'articles' && <section className="admin-workspace">
+          <div className="admin-section-title"><div><p className="eyebrow">REVISÃO E PUBLICAÇÃO</p><h2>Matérias</h2></div><span className="admin-count">{articles.length} registros</span></div>
+          <div className={selectedArticle ? 'admin-article-layout has-selection' : 'admin-article-layout'}>
+            <ArticleTable articles={articles} onSelect={(article) => { void openArticle(article); }} selectedId={selectedArticle?.id} />
+            {selectedArticle && form && <form className="admin-editor" onSubmit={saveArticle}>
+              <div className="admin-editor-head"><div><span className={`admin-status status-${selectedArticle.status.toLowerCase()}`}>{statusLabels[selectedArticle.status] ?? selectedArticle.status}</span><h3>Editar matéria</h3></div><button type="button" className="admin-icon-button" aria-label="Fechar editor" onClick={() => { setSelectedArticle(null); setForm(null); }}>×</button></div>
+              <label>Título<input required maxLength={240} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} disabled={!['DRAFT', 'PUBLISHED'].includes(selectedArticle.status)} /></label>
+              <label>Subtítulo<input maxLength={2000} value={form.subtitle} onChange={(event) => setForm({ ...form, subtitle: event.target.value })} disabled={!['DRAFT', 'PUBLISHED'].includes(selectedArticle.status)} /></label>
+              <label>Resumo<textarea rows={3} maxLength={3000} value={form.summary} onChange={(event) => setForm({ ...form, summary: event.target.value })} disabled={!['DRAFT', 'PUBLISHED'].includes(selectedArticle.status)} /></label>
+              <label>Texto da matéria<textarea className="admin-content-field" rows={12} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} disabled={!['DRAFT', 'PUBLISHED'].includes(selectedArticle.status)} /></label>
+              {selectedArticle.status === 'PUBLISHED' && <label>Motivo da correção<input required minLength={10} maxLength={1000} value={form.correctionReason} onChange={(event) => setForm({ ...form, correctionReason: event.target.value })} placeholder="Explique a correção feita" /></label>}
+              {selectedArticle.versions && <details className="admin-history"><summary>Histórico de versões ({selectedArticle.versions.length})</summary>{selectedArticle.versions.map((version) => <p key={version.version}><b>v{version.version}</b> · {version.changeReason} · {formatDate(version.createdAt)}</p>)}</details>}
+              <div className="admin-editor-actions">{['DRAFT', 'PUBLISHED'].includes(selectedArticle.status) && <button className="admin-primary-button" disabled={busy || !articleEtag}>{busy ? 'Salvando…' : selectedArticle.status === 'PUBLISHED' ? 'Salvar correção' : 'Salvar rascunho'}</button>}{selectedArticle.status === 'QUEUED' && has('articles:publish') && <button type="button" className="admin-primary-button" onClick={() => void publishArticle()} disabled={busy}>{busy ? 'Validando…' : 'Publicar matéria'}</button>}</div>
+              {selectedArticle.status === 'QUEUED' && <p className="admin-gate-note">A API confere a nota editorial mínima e a independência das fontes no momento da publicação.</p>}
+            </form>}
+          </div>
+        </section>}
+
+        {view === 'clusters' && <section className="admin-workspace">
+          <div className="admin-section-title"><div><p className="eyebrow">INTELLIGENCE ENGINE</p><h2>Pautas abertas</h2></div><span className="admin-count">{clusters.length} pautas</span></div>
+          {clusters.length === 0 ? <EmptyPanel title="Nenhuma pauta aberta" text="Quando as fontes trouxerem assuntos novos, eles aparecerão aqui para revisão." /> : <div className="admin-card-list">{clusters.map((cluster) => <article className="admin-list-card" key={cluster.id}><div><span className="admin-overline">{cluster.topicKey ?? 'PAUTA'} · {cluster._count.rawArticles} itens · {cluster._count.claims} alegações</span><h3>{cluster.subject}</h3><small>Atualizada em {formatDate(cluster.lastUpdatedAt)}</small></div>{has('articles:write') && <button className="admin-outline-button" onClick={() => void generateDraft(cluster)} disabled={busy}>{busy ? 'Gerando…' : 'Gerar rascunho ↗'}</button>}</article>)}</div>}
+        </section>}
+
+        {view === 'ingestion' && <section className="admin-workspace">
+          <div className="admin-section-title"><div><p className="eyebrow">MONITORAMENTO DE FONTES</p><h2>Itens descobertos</h2></div>{has('raw-articles:process') && <button className="admin-primary-button admin-button-compact" onClick={() => void processPending()} disabled={busy}>{busy ? 'Processando…' : 'Processar lote de 50'}</button>}</div>
+          {rawItems.length === 0 ? <EmptyPanel title="Caixa de entrada limpa" text="Novos itens encontrados nos feeds serão agrupados automaticamente." /> : <div className="admin-card-list">{rawItems.map((item) => <article className="admin-list-card admin-raw-card" key={item.id}><div><span className="admin-overline">{item.source.name} · COLETADO {formatDate(item.fetchedAt)}</span><h3><a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.title} ↗</a></h3>{item.contentExcerpt && <p>{item.contentExcerpt}</p>}</div>{has('raw-articles:process') && <button className="admin-outline-button" onClick={() => void processOne(item)} disabled={busy}>Processar item</button>}</article>)}</div>}
+        </section>}
+
+        {view === 'sources' && <section className="admin-workspace">
+          <div className="admin-section-title"><div><p className="eyebrow">MONITORAMENTO</p><h2>Fontes cadastradas</h2></div><span className="admin-count">{sources.length} fontes</span></div>
+          {sources.length === 0 ? <EmptyPanel title="Nenhuma fonte cadastrada" text="Cadastre um feed RSS permitido para iniciar o monitoramento." /> : <div className="admin-card-list">{sources.map((source) => <article className="admin-list-card" key={source.id}><div><span className="admin-overline">{source.type} · {source.isActive ? 'ATIVA' : 'PAUSADA'}</span><h3>{source.name}</h3><p><a href={source.baseUrl} target="_blank" rel="noreferrer">{source.baseUrl} ↗</a></p><small>Intervalo: {source.fetchIntervalMinutes} min · Última coleta: {formatDate(source.lastFetchedAt)}</small></div>{source.isActive && has('sources:fetch') && <button className="admin-outline-button" onClick={() => void fetchSource(source)} disabled={busy}>{busy ? 'Coletando…' : 'Coletar agora'}</button>}</article>)}</div>}
+        </section>}
+      </div>
+    </main>
+  );
+}
+
+function ArticleTable({ articles, onSelect, selectedId }: { articles: Article[]; onSelect: (article: Article) => void; selectedId?: string }) {
+  if (!articles.length) return <EmptyPanel title="Nenhuma matéria nesta lista" text="Rascunhos gerados e matérias em revisão aparecerão aqui." />;
+  return <div className="admin-article-list">{articles.map((article) => <button key={article.id} className={`admin-article-row ${selectedId === article.id ? 'selected' : ''}`} onClick={() => onSelect(article)}><span className={`admin-status status-${article.status.toLowerCase()}`}>{statusLabels[article.status] ?? article.status}</span><strong>{article.title}</strong><span>{article.category?.name ?? 'Sem editoria'} · {formatDate(article.publishedAt ?? article.createdAt)}</span><i aria-hidden="true">↗</i></button>)}</div>;
+}
+
+function EmptyPanel({ title, text }: { title: string; text: string }) {
+  return <div className="admin-empty"><span aria-hidden="true">GA<span>.</span></span><h3>{title}</h3><p>{text}</p></div>;
+}
