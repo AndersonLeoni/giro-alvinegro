@@ -5,7 +5,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | Fase | Escopo | Saída verificável | Estado |
 |---|---|---|---|
 | 0 | Planejamento e arquitetura | Arquitetura, roadmap, modelo de dados, contratos, workflows, regras editoriais, segurança e plano de validação | Concluída |
-| 1 | Infraestrutura | Aplicações esqueleto, configuração local, serviços e health checks | Implementada; builds concluídos, Compose aguarda validação com Docker |
+| 1 | Infraestrutura | Aplicações esqueleto, configuração local, serviços e health checks | Implementada; builds e sintaxe do Compose validados; inicialização dos contêineres pendente |
 | 2 | Banco | Schema Prisma, migrações e seed exclusivamente demonstrativo | Não iniciada |
 | 3 | Portal | Identidade, navegação e páginas públicas responsivas sem notícias falsas | Não iniciada |
 | 4 | Backend | API, autenticação e gestão de fontes/artigos | Não iniciada |
