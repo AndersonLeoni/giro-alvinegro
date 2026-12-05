@@ -12,7 +12,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Concluída; feeds atuais de Gazeta Esportiva e Central do Timão verificados no ambiente local, validação de rede, deduplicação por URL, agendamento e histórico de coleta |
 | 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Concluída; agrupamento determinístico, pautas, alegações revisáveis e evidências auditadas |
 | 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento | Em implementação; Gemini estruturado, rubrica ponderada, bloqueios factuais, rastreabilidade, gate editorial e primeira matéria local publicada após revisão |
-| 8 | Publicação | Publicação, atualização, agendamento e idempotência | Não iniciada |
+| 8 | Publicação | Publicação, atualização, agendamento e idempotência | Em implementação; publicação manual idempotente, correções versionadas e agendamento com revalidação automática; integração n8n e interface editorial ainda pendentes |
 | 9 | Share Cards | Templates e três formatos, metadados, UTMs e eventos | Não iniciada |
 | 10 | Newsletter | Consentimento, double opt-in, envio e descadastro | Não iniciada |
 | 11 | SEO e analytics | Metadados, sitemaps, dados estruturados e integrações configuradas | Não iniciada |
@@ -26,6 +26,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 - Credenciais e termos de provedores para IA, e-mail, analytics e object storage.
 - Revisão de permissões/termos das fontes antes de ativar cada adaptador.
 - Licença ou autorização de imagens antes de usá-las em conteúdo publicado.
+- Capas originais do Giro são registradas como mídia própria; imagens externas exigem licença e URL pública registradas no ativo de mídia.
 
 ## Regra de avanço
 

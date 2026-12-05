@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import type { PublishedArticle } from '../lib/articles';
 import { formatPublishedDate } from '../lib/articles';
 
@@ -8,6 +9,15 @@ export function ArticleList({ articles }: { articles: PublishedArticle[] }) {
       {articles.map((article, index) => (
         <article className={`article-card${index === 0 ? ' article-card-featured' : ''}`} key={article.id}>
           <Link className="article-card-link" href={`/noticia/${article.slug}`}>
+            <div className="article-card-image">
+              <Image
+                src={article.heroImage?.url ?? '/images/giro-alvinegro-cover.svg'}
+                alt={article.heroImage?.alt ?? 'Ilustração editorial do Giro Alvinegro'}
+                fill
+                sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 900px"
+              />
+              <span className="article-image-label">{article.category.name}</span>
+            </div>
             <div className="article-card-meta">
               <span>{article.category.name}</span>
               <time dateTime={article.publishedAt ?? undefined}>{formatPublishedDate(article.publishedAt)}</time>

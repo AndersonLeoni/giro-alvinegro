@@ -10,6 +10,7 @@ const articleQuerySchema = paginationSchema.extend({
 
 const articleRelations = {
   category: { select: { slug: true, name: true } },
+  heroMedia: { select: { publicUrl: true, altText: true, width: true, height: true } },
   sources: {
     orderBy: [{ isPrimary: 'desc' as const }, { addedAt: 'asc' as const }],
     include: { rawArticle: { include: { source: { select: { name: true, baseUrl: true } } } } },
@@ -26,6 +27,7 @@ function publicArticle(article: {
   publishedAt: Date | null;
   updatedAt: Date;
   category: { slug: string; name: string };
+  heroMedia: { publicUrl: string | null; altText: string | null; width: number | null; height: number | null } | null;
   sources: Array<{
     isPrimary: boolean;
     attributionText: string | null;
@@ -42,6 +44,12 @@ function publicArticle(article: {
     publishedAt: article.publishedAt,
     updatedAt: article.updatedAt,
     category: article.category,
+    heroImage: article.heroMedia?.publicUrl ? {
+      url: article.heroMedia.publicUrl,
+      alt: article.heroMedia.altText ?? article.title,
+      width: article.heroMedia.width,
+      height: article.heroMedia.height,
+    } : null,
     sources: article.sources.map(({ isPrimary, attributionText, rawArticle }) => ({
       name: rawArticle.source.name,
       url: rawArticle.canonicalUrl ?? rawArticle.sourceUrl,

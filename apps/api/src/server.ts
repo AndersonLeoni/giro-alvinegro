@@ -16,6 +16,7 @@ import { authRoutes } from './routes/auth.js';
 import { publicRoutes } from './routes/public.js';
 import { pollDueRssSources } from './services/rss-ingestion.js';
 import { processPendingRawArticles } from './services/intelligence-engine.js';
+import { publishDueArticles } from './services/scheduled-publishing.js';
 
 const app = Fastify({
   bodyLimit: 1_048_576,
@@ -86,6 +87,13 @@ const ingestionTimer = setInterval(() => {
 }, 60_000);
 ingestionTimer.unref();
 
+const scheduledPublishingTimer = setInterval(() => {
+  void publishDueArticles().then((result) => {
+    if (result.published || result.quarantined) app.log.info(result, 'Processamento de publicação agendada concluído');
+  }).catch((error: unknown) => app.log.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao processar publicações agendadas'));
+}, 15_000);
+scheduledPublishingTimer.unref();
+
 app.get('/api/docs/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 
 app.setNotFoundHandler((request, reply) => {
@@ -138,7 +146,7 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Não foi possível concluir a solicitação', requestId: request.id } });
 });
 
-app.addHook('onClose', async () => { clearInterval(ingestionTimer); await prisma.$disconnect(); });
+app.addHook('onClose', async () => { clearInterval(ingestionTimer); clearInterval(scheduledPublishingTimer); await prisma.$disconnect(); });
 
 try {
   await app.listen({ host: environment.HOST, port: environment.PORT });

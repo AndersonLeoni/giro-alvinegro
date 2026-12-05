@@ -89,6 +89,7 @@ services:
     environment:
       PORT: 3000
       INTERNAL_API_URL: http://api:4000
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

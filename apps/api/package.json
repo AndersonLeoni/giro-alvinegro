@@ -7,7 +7,9 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "admin:create": "node --env-file=../../.env --import tsx scripts/create-admin.ts"
+    "admin:create": "node --env-file=../../.env --import tsx scripts/create-admin.ts",
+    "media:attach": "tsx scripts/attach-hero-media.ts",
+    "editorial:correct-remo-copy": "tsx scripts/apply-remo-copy-correction.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

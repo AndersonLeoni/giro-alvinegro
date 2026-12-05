@@ -23,7 +23,11 @@ const updateSchema = z.object({
   summary: z.string().trim().max(3000).nullable().optional(),
   content: z.string().max(100_000).optional(),
   categoryId: z.string().uuid().optional(),
+  heroMediaId: z.string().uuid().nullable().optional(),
+  correctionReason: z.string().trim().min(10).max(1000).optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, 'Informe pelo menos um campo para atualizar.');
+
+const scheduleSchema = z.object({ scheduledAt: z.string().datetime({ offset: true }) }).strict();
 
 const listSchema = paginationSchema.extend({
   status: z.enum(['DRAFT', 'EVALUATING', 'QUEUED', 'QUARANTINED', 'SCHEDULED', 'PUBLISHED', 'RETRACTED']).optional(),
@@ -147,8 +151,8 @@ export async function adminArticleRoutes(app: FastifyInstance) {
   app.patch('/admin/articles/:id', {
     preHandler: [authenticate, requirePermission('articles:write')],
     schema: {
-      tags: ['Administração · matérias'], summary: 'Edita um rascunho e registra uma versão', security: [{ bearerAuth: [] }], params: idParamsOpenApi, headers: ifMatchHeaderOpenApi,
-      body: { type: 'object', additionalProperties: false, properties: { slug: { type: 'string' }, title: { type: 'string', minLength: 5, maxLength: 240 }, subtitle: { type: ['string', 'null'] }, summary: { type: ['string', 'null'] }, content: { type: 'string' }, categoryId: { type: 'string', format: 'uuid' } } },
+      tags: ['Administração · matérias'], summary: 'Edita um rascunho ou corrige uma matéria publicada com histórico', security: [{ bearerAuth: [] }], params: idParamsOpenApi, headers: ifMatchHeaderOpenApi,
+      body: { type: 'object', additionalProperties: false, properties: { slug: { type: 'string' }, title: { type: 'string', minLength: 5, maxLength: 240 }, subtitle: { type: ['string', 'null'] }, summary: { type: ['string', 'null'] }, content: { type: 'string' }, categoryId: { type: 'string', format: 'uuid' }, heroMediaId: { type: ['string', 'null'], format: 'uuid' }, correctionReason: { type: 'string', minLength: 10, maxLength: 1000 } } },
     },
   }, async (request, reply) => {
     const id = idParam(request);
@@ -159,24 +163,73 @@ export async function adminArticleRoutes(app: FastifyInstance) {
       const category = await prisma.category.findFirst({ where: { id: body.categoryId, isActive: true }, select: { id: true } });
       if (!category) throw new ApiError(404, 'CATEGORY_NOT_FOUND', 'Editoria ativa não encontrada');
     }
+    if (body.heroMediaId) {
+      const media = await prisma.mediaAsset.findUnique({ where: { id: body.heroMediaId }, select: { id: true, publicUrl: true, licenseType: true } });
+      if (!media || !media.publicUrl || media.licenseType === 'UNKNOWN') throw new ApiError(409, 'MEDIA_NOT_READY', 'A imagem precisa ter URL pública e direitos de uso registrados antes de ser vinculada');
+    }
 
     const article = await prisma.$transaction(async (transaction) => {
       const current = await transaction.article.findUnique({ where: { id } });
       if (!current) throw new ApiError(404, 'NOT_FOUND', 'Matéria não encontrada');
-      if (current.status !== 'DRAFT') throw new ApiError(409, 'INVALID_STATE', 'Somente rascunhos podem ser editados nesta fase');
+      const isCorrection = current.status === 'PUBLISHED';
+      if (current.status !== 'DRAFT' && !isCorrection) throw new ApiError(409, 'INVALID_STATE', 'Somente rascunhos e matérias publicadas podem ser alterados');
+      if (isCorrection && !body.correctionReason) throw new ApiError(400, 'CORRECTION_REASON_REQUIRED', 'Informe o motivo da correção da matéria publicada');
       if (current.version !== expected) throw new ApiError(412, 'PRECONDITION_FAILED', 'A matéria foi alterada; atualize os dados e tente novamente');
-      const changed = await transaction.article.updateMany({ where: { id, version: expected, status: 'DRAFT' }, data: { ...body, version: { increment: 1 } } });
+      const { correctionReason, ...changes } = body;
+      const changed = await transaction.article.updateMany({ where: { id, version: expected, status: current.status }, data: { ...changes, version: { increment: 1 } } });
       if (changed.count !== 1) throw new ApiError(412, 'PRECONDITION_FAILED', 'A matéria foi alterada; atualize os dados e tente novamente');
       const updated = await transaction.article.findUniqueOrThrow({ where: { id }, include: { category: { select: { id: true, slug: true, name: true } } } });
       const lastVersion = await transaction.articleVersion.aggregate({ where: { articleId: id }, _max: { version: true } });
       await transaction.articleVersion.create({
-        data: { articleId: id, version: (lastVersion._max.version ?? 0) + 1, title: updated.title, subtitle: updated.subtitle, summary: updated.summary, content: updated.content, changeReason: 'Edição de rascunho', authorId: actor.id },
+        data: { articleId: id, version: (lastVersion._max.version ?? 0) + 1, title: updated.title, subtitle: updated.subtitle, summary: updated.summary, content: updated.content, changeReason: isCorrection ? correctionReason : 'Edição de rascunho', authorId: actor.id },
       });
-      await writeAudit(transaction, { actorId: actor.id, action: 'article.draft.updated', targetType: 'article', targetId: id, metadata: { fields: Object.keys(body).join(',') } });
+      await writeAudit(transaction, { actorId: actor.id, action: isCorrection ? 'article.corrected' : 'article.draft.updated', targetType: 'article', targetId: id, metadata: { fields: Object.keys(changes).join(','), reason: correctionReason ?? null } });
       return updated;
     });
     setEtag(reply, article.version);
     return { data: article };
+  });
+
+  app.post('/admin/articles/:id/schedule', {
+    preHandler: [authenticate, requirePermission('articles:publish')],
+    schema: { tags: ['Administração · matérias'], summary: 'Agenda uma matéria aprovada para publicação', security: [{ bearerAuth: [] }], params: idParamsOpenApi, headers: { type: 'object', required: ['idempotency-key', 'if-match'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 200 }, 'if-match': { type: 'string', description: 'ETag obtido na leitura anterior.' } } }, body: { type: 'object', required: ['scheduledAt'], additionalProperties: false, properties: { scheduledAt: { type: 'string', format: 'date-time' } } } },
+  }, async (request, reply) => {
+    const id = idParam(request);
+    const key = parseInput(idempotencyHeaderSchema, request.headers['idempotency-key']);
+    const expected = expectedVersion(request);
+    const body = parseInput(scheduleSchema, request.body);
+    const scheduledAt = new Date(body.scheduledAt);
+    if (scheduledAt.getTime() <= Date.now()) throw new ApiError(400, 'INVALID_SCHEDULE_TIME', 'O horário agendado precisa estar no futuro');
+    const actor = currentAdmin(request);
+
+    const previous = await prisma.auditLog.findUnique({ where: { idempotencyKey: key } });
+    if (previous) {
+      if (previous.targetType !== 'article' || previous.targetId !== id || previous.action !== 'article.scheduled') throw new ApiError(409, 'IDEMPOTENCY_KEY_REUSED', 'A chave de idempotência já foi usada em outra ação');
+      const previousMetadata = previous.metadata as { scheduledAt?: string } | null;
+      if (previousMetadata?.scheduledAt !== scheduledAt.toISOString()) throw new ApiError(409, 'IDEMPOTENCY_KEY_REUSED', 'A chave de idempotência já foi usada com outro horário');
+      const existing = await prisma.article.findUnique({ where: { id } });
+      if (!existing || existing.status !== 'SCHEDULED') throw new ApiError(409, 'INVALID_STATE', 'O agendamento foi alterado após a solicitação');
+      setEtag(reply, existing.version);
+      return { data: { id: existing.id, slug: existing.slug, status: existing.status, scheduledAt: existing.scheduledAt, version: existing.version } };
+    }
+
+    const article = await prisma.$transaction(async (transaction) => {
+      const current = await transaction.article.findUnique({ where: { id }, include: { evaluations: { orderBy: { createdAt: 'desc' }, take: 1 }, sources: { include: { rawArticle: { select: { sourceId: true, status: true } } } } } });
+      if (!current) throw new ApiError(404, 'NOT_FOUND', 'Matéria não encontrada');
+      if (current.status !== 'QUEUED') throw new ApiError(409, 'INVALID_STATE', 'A matéria precisa estar na fila editorial para ser agendada');
+      if (current.version !== expected) throw new ApiError(412, 'PRECONDITION_FAILED', 'A matéria foi alterada; atualize os dados e tente novamente');
+      const evaluation = current.evaluations[0];
+      if (!evaluation || evaluation.decision !== 'ELIGIBLE' || evaluation.totalScore < 85) throw new ApiError(409, 'EDITORIAL_GATE_BLOCKED', 'A avaliação editorial não liberou o agendamento');
+      const independentSourceCount = new Set(current.sources.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => rawArticle.sourceId)).size;
+      if (independentSourceCount < 2) throw new ApiError(409, 'INSUFFICIENT_SOURCES', 'O agendamento exige evidências de pelo menos duas fontes independentes');
+      const changed = await transaction.article.updateMany({ where: { id, version: expected, status: 'QUEUED' }, data: { status: 'SCHEDULED', scheduledAt, version: { increment: 1 } } });
+      if (changed.count !== 1) throw new ApiError(409, 'INVALID_STATE', 'A matéria foi alterada por outra operação');
+      const updated = await transaction.article.findUniqueOrThrow({ where: { id } });
+      await writeAudit(transaction, { actorId: actor.id, action: 'article.scheduled', targetType: 'article', targetId: id, idempotencyKey: key, metadata: { scheduledAt: scheduledAt.toISOString(), score: evaluation.totalScore, sourceCount: independentSourceCount } });
+      return updated;
+    });
+    setEtag(reply, article.version);
+    return { data: { id: article.id, slug: article.slug, status: article.status, scheduledAt: article.scheduledAt, version: article.version } };
   });
 
   app.post('/admin/articles/:id/publish', {

@@ -3,7 +3,7 @@ import type { Prisma } from '@giro-alvinegro/database';
 export async function writeAudit(
   transaction: Prisma.TransactionClient,
   input: {
-    actorId: string;
+    actorId?: string | null;
     action: string;
     targetType: string;
     targetId: string;

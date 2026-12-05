@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="800" y1="0" x2="800" y2="650" gradientUnits="userSpaceOnUse"><stop stop-color="#100F10"/><stop offset=".58" stop-color="#272022"/><stop offset="1" stop-color="#5A222B"/></linearGradient>
+    <linearGradient id="field" x1="800" y1="490" x2="800" y2="900" gradientUnits="userSpaceOnUse"><stop stop-color="#315A48"/><stop offset="1" stop-color="#101F1B"/></linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF7D6" stop-opacity=".95"/><stop offset="1" stop-color="#FFF7D6" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 330 -610 0 800 308)" gradientUnits="userSpaceOnUse"><stop stop-color="#D4263D" stop-opacity=".42"/><stop offset="1" stop-color="#D4263D" stop-opacity="0"/></radialGradient>
+    <pattern id="crowd" width="26" height="22" patternUnits="userSpaceOnUse"><circle cx="5" cy="6" r="2.2" fill="#C6B9A7" fill-opacity=".7"/><circle cx="18" cy="15" r="2" fill="#D4263D" fill-opacity=".8"/><circle cx="24" cy="4" r="1.6" fill="#EFE9DF" fill-opacity=".55"/></pattern>
+    <filter id="blur"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <path fill="url(#glow)" d="M0 0h1600v650H0z"/>
+  <ellipse cx="800" cy="368" fill="#F1D9A0" fill-opacity=".22" filter="url(#blur)" rx="610" ry="96"/>
+  <path fill="#171517" d="m0 452 106-79 98 42 135-111 142 79 122-99 119 54 78-72 112 83 135-56 99 91 140-37 108 88v185H0V452Z"/>
+  <path fill="url(#crowd)" d="m0 452 106-79 98 42 135-111 142 79 122-99 119 54 78-72 112 83 135-56 99 91 140-37 108 88v185H0V452Z" opacity=".8"/>
+  <path stroke="#D6CBB8" stroke-opacity=".34" stroke-width="4" d="M0 466c266-56 493-81 800-77 307-4 534 21 800 77"/>
+  <path stroke="#F1E4CF" stroke-opacity=".22" stroke-width="2" d="M0 520c266-56 493-81 800-77 307-4 534 21 800 77"/>
+  <g opacity=".95"><path fill="url(#light)" d="M187 177h9l169 339h-2L187 177Z"/><path fill="url(#light)" d="M1412 177h-9l-169 339h2l176-339Z"/><path fill="#FFF7D6" d="M155 165h73v9h-73zM1372 165h73v9h-73z"/><path fill="#FFF7D6" d="M167 150h6v41h-6zM180 146h6v45h-6zM193 148h6v43h-6zM206 152h6v39h-6zM1386 152h6v39h-6zM1399 148h6v43h-6zM1412 146h6v45h-6zM1425 150h6v41h-6z"/></g>
+  <path fill="url(#field)" d="m0 610 800-103 800 103v290H0V610Z"/>
+  <path fill="#E7E5D7" fill-opacity=".7" d="M0 610 800 507l800 103-800 118L0 610Z"/>
+  <path fill="#315A48" d="m24 613 776-99 776 99-776 113-776-113Z"/>
+  <path fill="#E7E5D7" fill-opacity=".78" d="m0 610 800 118v6L0 616v-6Zm1600 0L800 728v-6l800-118v6Z"/>
+  <path stroke="#EEEBDD" stroke-opacity=".67" stroke-width="3" d="m800 507 0 393M0 610l800 118 800-118M436 565l364 54 364-54M436 900l364-172 364 172"/>
+  <ellipse cx="800" cy="680" stroke="#EEEBDD" stroke-opacity=".65" stroke-width="3" rx="100" ry="15"/>
+  <circle cx="800" cy="680" r="6" fill="#F4F0E2"/>
+  <g transform="translate(800 557)" opacity=".96"><circle r="42" fill="#0D0D0E" fill-opacity=".22"/><path fill="#F5F0E7" stroke="#151416" stroke-width="4" d="m0-31 21 15-8 25H-13l-8-25L0-31Zm-28-1 10-10 15 9-2 8-17 4-6-11Zm56 0-10-10-15 9 2 8 17 4 6-11ZM-28 29l-4 13 14 12 10-6-3-19-17 0Zm56 0 4 13-14 12-10-6 3-19 17 0ZM0-50l-11-17-14 3-4 15 10 8 17-9Zm0 0 11-17 14 3 4 15-10 8-17-9Z"/></g>
+  <path fill="#0C0C0D" fill-opacity=".38" d="M0 0h1600v900H0z"/>
+  <path fill="url(#sky)" fill-opacity=".19" d="M0 0h1600v900H0z"/>
+  <path stroke="#F2EBE0" stroke-opacity=".16" d="M64 65h1472v770H64z"/>
+  <path fill="#D4263D" d="M65 65h8v770h-8z"/>
+  <text x="112" y="151" fill="#F4EEE6" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="7">GIRO ALVINEGRO  /  RESULTADO</text>
+  <text x="108" y="328" fill="#F7F4EF" font-family="Arial Narrow,Arial,sans-serif" font-size="100" font-weight="900" letter-spacing="-4">FIM DE JOGO</text>
+  <text x="105" y="568" fill="#F7F4EF" font-family="Arial Narrow,Arial,sans-serif" font-size="236" font-weight="900" letter-spacing="-17">3</text>
+  <text x="302" y="558" fill="#D4263D" font-family="Arial,sans-serif" font-size="82" font-weight="800">×</text>
+  <text x="406" y="568" fill="#F7F4EF" font-family="Arial Narrow,Arial,sans-serif" font-size="236" font-weight="900" letter-spacing="-17">0</text>
+  <text x="115" y="648" fill="#F4EEE6" font-family="Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="4">CORINTHIANS  /  REMO</text>
+  <path fill="#D4263D" d="M115 694h100"/><text x="235" y="704" fill="#C9C2BA" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4">MANGUEIRÃO · BELÉM</text>
+  <text x="1450" y="786" fill="#F4EEE6" fill-opacity=".75" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3" text-anchor="end">ILUSTRAÇÃO EDITORIAL</text>
+</svg>

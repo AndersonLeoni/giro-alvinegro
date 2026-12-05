@@ -14,7 +14,7 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 
 - `GET /categories`: editorias ativas.
 - `GET /articles?category=&cursor=&limit=`: matérias publicadas, ordenadas por `publishedAt` desc; paginação cursor.
-- `GET /articles/{slug}`: matéria publicada, fontes atribuídas, categoria e datas.
+- `GET /articles/{slug}`: matéria publicada, imagem de capa licenciada, fontes atribuídas, categoria e datas.
 - `GET /categories/{slug}/articles`: feed publicado de uma editoria ativa.
 - `POST /newsletter/subscriptions`: cadastra e inicia double opt-in; resposta genérica para evitar enumeração.
 - `GET /share-cards/{articleSlug}?format=og|feed|story`: URL pública estável para card disponível.
@@ -33,6 +33,8 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 - `GET /admin/source-fetches?status=&sourceId=`: tentativas de coleta registradas, incluindo resultado e erro sanitizado.
 - `GET /admin/workflow-executions?status=&workflowKey=`: execuções do orquestrador n8n.
 - `GET|POST /admin/articles`, `GET|PATCH /admin/articles/{id}`: rascunhos e histórico versionado.
+- `PATCH /admin/articles/{id}` aceita correções em matérias publicadas somente com motivo, ETag atual e auditoria.
+- `POST /admin/articles/{id}/schedule`: agenda matéria elegível para horário futuro com ETag e chave idempotente; os critérios são revalidados no horário da publicação.
 - `POST /admin/articles/{id}/publish`: publica somente com estado `QUEUED`, avaliação `ELIGIBLE` de pelo menos 85 pontos e duas fontes independentes; exige `Idempotency-Key`.
 - `POST /admin/articles/{id}/retract`: retira artigo público, registra motivo e auditoria; exige `Idempotency-Key`.
 - `POST /admin/articles/{id}/evaluate` e extração semântica de entidades permanecem previstos para etapas posteriores.

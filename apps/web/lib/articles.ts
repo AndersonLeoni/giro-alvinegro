@@ -7,6 +7,7 @@ export type PublishedArticle = {
   content: string;
   publishedAt: string | null;
   category: { slug: string; name: string };
+  heroImage: { url: string; alt: string; width: number | null; height: number | null } | null;
   sources: Array<{ name: string; url: string; attributionText: string | null; isPrimary: boolean }>;
 };
 
