@@ -9,7 +9,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 2 | Banco | Schema Prisma, migrações e seed exclusivamente demonstrativo | Concluída; validação, geração, compilação, migration e seed executadas |
 | 3 | Portal | Identidade, navegação e páginas públicas responsivas sem notícias falsas | Concluída; home, editorias, notícias, matéria e sobre com layout responsivo |
 | 4 | Backend | API, autenticação e gestão de fontes/artigos | Concluída; API, RBAC, auditoria, concorrência e gates de publicação conectados ao PostgreSQL |
-| 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Não iniciada |
+| 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Concluída; RSS/Atom, validação de rede, deduplicação por URL, agendamento local e histórico de coleta |
 | 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Não iniciada |
 | 7 | Produção editorial | Geração estruturada, qualidade, quarentena e reprocessamento | Não iniciada |
 | 8 | Publicação | Publicação, atualização, agendamento e idempotência | Não iniciada |

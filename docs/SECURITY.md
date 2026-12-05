@@ -36,3 +36,11 @@ Dependências devem ser atualizadas e analisadas na integração contínua/rotin
 - Publicação exige estado `QUEUED`, avaliação `ELIGIBLE` com nota mínima de 85 e pelo menos duas fontes independentes. Publicação e retirada registram chave de idempotência única e auditoria na mesma transação.
 - Alterações editoriais usam ETag/`If-Match`; erros externos são sanitizados e correlacionados por `requestId`.
 - A conta inicial é criada manualmente por `npm run admin:create`; a seed instala papéis e permissões sem gerar credenciais padrão.
+
+## Ingestão RSS (Fase 5)
+
+- Nesta fase, somente feeds RSS/Atom são buscados; conteúdo de páginas de matéria e APIs não é rastreado.
+- Hosts e cada redirecionamento são validados contra endereços IP privados, locais e reservados. URLs com credenciais, protocolos diferentes de HTTP(S) e portas não padrão são bloqueadas.
+- Cada resposta tem timeout de 10 segundos e limite de 2 MiB. XML com DTD/entidades é recusado e apenas metadados e até 280 caracteres de trecho são armazenados.
+- URL canônica por fonte evita duplicatas. Fontes da seed continuam inativas; ativar uma fonte exige cadastrar o URL do feed e validar permissões/termos.
+- O agendador respeita o intervalo da fonte e aplica backoff exponencial até seis horas; é de processo único e roda localmente. A execução distribuída requer locks/filas compartilhados antes de escalar réplicas.

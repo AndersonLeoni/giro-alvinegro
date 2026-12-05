@@ -1,6 +1,6 @@
 # Contratos de API — versão 1
 
-Base `/api/v1`. JSON UTF-8, datas ISO 8601 UTC. Entrada é validada com Zod; erros não expõem detalhes internos. Endpoints administrativos exigem bearer token e permissão RBAC. A definição OpenAPI é gerada em `/api/docs/openapi.json`. A Fase 4 cobre as rotas abaixo; coleta, avaliação editorial e newsletter entram em fases posteriores.
+Base `/api/v1`. JSON UTF-8, datas ISO 8601 UTC. Entrada é validada com Zod; erros não expõem detalhes internos. Endpoints administrativos exigem bearer token e permissão RBAC. A definição OpenAPI é gerada em `/api/docs/openapi.json`.
 
 ## Formato de erro
 
@@ -24,10 +24,15 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 
 - `POST /admin/auth/login`, `GET /admin/auth/me`: login JWT (15 minutos) e consulta de identidade/permissões. A criação inicial da conta usa `npm run admin:create` no terminal local.
 - `GET|POST /admin/sources`, `GET|PATCH|DELETE /admin/sources/{id}`: gestão auditada de fontes; `DELETE` desativa sem apagar histórico.
+- `POST /admin/sources/{id}/fetch`: coleta manual idempotente de feed RSS ativo. O agendador local também busca feeds ativos respeitando o intervalo da fonte.
+- `POST /admin/sources/{id}/fetch` exige `sources:fetch` e chave `Idempotency-Key`.
+- `GET /admin/raw-articles?status=&sourceId=`: itens descobertos, com metadados e trecho curto permitido.
+- `GET /admin/source-fetches?status=&sourceId=`: tentativas de coleta registradas, incluindo resultado e erro sanitizado.
+- `GET /admin/workflow-executions?status=&workflowKey=`: execuções do orquestrador n8n.
 - `GET|POST /admin/articles`, `GET|PATCH /admin/articles/{id}`: rascunhos e histórico versionado.
 - `POST /admin/articles/{id}/publish`: publica somente com estado `QUEUED`, avaliação `ELIGIBLE` de pelo menos 85 pontos e duas fontes independentes; exige `Idempotency-Key`.
 - `POST /admin/articles/{id}/retract`: retira artigo público, registra motivo e auditoria; exige `Idempotency-Key`.
-- `GET /admin/raw-articles?status=&sourceId=`, `GET /admin/clusters/{id}`, `POST /admin/articles/{id}/evaluate` e `GET /admin/workflow-executions` permanecem previstos para as fases de ingestão e motor editorial.
+- `GET /admin/clusters/{id}` e `POST /admin/articles/{id}/evaluate` permanecem previstos para o motor editorial.
 
 ## Convenções
 
@@ -38,10 +43,11 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 - Webhooks internos autenticados por segredo rotacionável e assinatura; nunca aceitar evento de publicação sem validar estado no backend.
 - OpenAPI é gerado a partir dos handlers e servido em `/api/docs/openapi.json`.
 
-## Permissões da Fase 4
+## Permissões administrativas
 
 - `sources:read`, `sources:write`
+- `sources:fetch`
 - `articles:read`, `articles:write`, `articles:publish`
 - `raw-articles:read`, `workflows:read`, `users:manage`
 
-A seed cria papéis `admin`, `editor` e `analyst`, mas não cria contas ou senhas. O limite por IP usa armazenamento em memória e serve à instância local única; uma implantação com réplicas precisará de um armazenamento compartilhado para rate limit.
+A seed cria papéis `admin`, `editor` e `analyst`, mas não cria contas ou senhas. O limite por IP e o agendador usam a instância local; uma implantação com réplicas precisará de armazenamento compartilhado e coordenação distribuída.

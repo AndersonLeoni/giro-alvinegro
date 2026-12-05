@@ -9,9 +9,11 @@ import { prisma } from '@giro-alvinegro/database';
 import { ApiError } from './lib/errors.js';
 import { environment } from './config.js';
 import { adminArticleRoutes } from './routes/admin-articles.js';
+import { adminIngestionRoutes } from './routes/admin-ingestion.js';
 import { adminSourceRoutes } from './routes/admin-sources.js';
 import { authRoutes } from './routes/auth.js';
 import { publicRoutes } from './routes/public.js';
+import { pollDueRssSources } from './services/rss-ingestion.js';
 
 const app = Fastify({
   bodyLimit: 1_048_576,
@@ -70,7 +72,13 @@ app.get('/health/ready', { schema: { hide: true } }, async (_request, reply) => 
 await app.register(publicRoutes, { prefix: '/api/v1' });
 await app.register(authRoutes, { prefix: '/api/v1' });
 await app.register(adminSourceRoutes, { prefix: '/api/v1' });
+await app.register(adminIngestionRoutes, { prefix: '/api/v1' });
 await app.register(adminArticleRoutes, { prefix: '/api/v1' });
+
+const ingestionTimer = setInterval(() => {
+  void pollDueRssSources().catch((error: unknown) => app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao verificar fontes RSS agendadas'));
+}, 60_000);
+ingestionTimer.unref();
 
 app.get('/api/docs/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 
@@ -124,7 +132,7 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Não foi possível concluir a solicitação', requestId: request.id } });
 });
 
-app.addHook('onClose', async () => prisma.$disconnect());
+app.addHook('onClose', async () => { clearInterval(ingestionTimer); await prisma.$disconnect(); });
 
 try {
   await app.listen({ host: environment.HOST, port: environment.PORT });

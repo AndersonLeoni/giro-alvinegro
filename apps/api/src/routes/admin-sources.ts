@@ -5,6 +5,7 @@ import { ApiError } from '../lib/errors.js';
 import { paginationSchema, parseInput } from '../lib/validation.js';
 import { authenticate, currentAdmin, requirePermission } from '../plugins/auth.js';
 import { writeAudit } from '../services/audit.js';
+import { ingestRssSource } from '../services/rss-ingestion.js';
 
 const slugSchema = z.string().trim().min(2).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const baseUrlSchema = z.string().trim().url().refine((value) => {
@@ -63,6 +64,7 @@ function setEtag(reply: FastifyReply, version: number) {
 
 const idParamsOpenApi = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } };
 const ifMatchHeaderOpenApi = { type: 'object', required: ['if-match'], properties: { 'if-match': { type: 'string', description: 'ETag obtido na leitura anterior.' } } };
+const idempotencyHeaderOpenApi = { type: 'object', required: ['idempotency-key'], properties: { 'idempotency-key': { type: 'string', minLength: 8, maxLength: 200 } } };
 
 export async function adminSourceRoutes(app: FastifyInstance) {
   app.get('/admin/sources', {
@@ -163,5 +165,16 @@ export async function adminSourceRoutes(app: FastifyInstance) {
     });
     setEtag(reply, source.version);
     return { data: source };
+  });
+
+  app.post('/admin/sources/:id/fetch', {
+    preHandler: [authenticate, requirePermission('sources:fetch')],
+    schema: { tags: ['Ingestão'], summary: 'Coleta agora um feed RSS ativo', security: [{ bearerAuth: [] }], params: idParamsOpenApi, headers: idempotencyHeaderOpenApi },
+  }, async (request, reply) => {
+    const id = idParam(request);
+    const key = request.headers['idempotency-key'];
+    if (typeof key !== 'string' || key.trim().length < 8 || key.length > 200) throw new ApiError(400, 'INVALID_IDEMPOTENCY_KEY', 'Envie Idempotency-Key com 8 a 200 caracteres');
+    const result = await ingestRssSource(id, key.trim());
+    return reply.code(200).send({ data: result });
   });
 }

@@ -16,6 +16,7 @@ const sources = [
   { slug: 'meu-timao', name: 'Meu Timão', baseUrl: 'https://www.meutimao.com.br', type: 'WEBSITE' as const },
   { slug: 'ge', name: 'GE', baseUrl: 'https://ge.globo.com/futebol/times/corinthians/', type: 'WEBSITE' as const },
   { slug: 'uol-esporte', name: 'UOL Esporte', baseUrl: 'https://www.uol.com.br/esporte/futebol/times/corinthians/', type: 'WEBSITE' as const },
+  { slug: 'uol-corinthians-rss', name: 'UOL Esporte · Corinthians (RSS)', baseUrl: 'https://rss.esporte.uol.com.br/futebol/clubes/corinthians.xml', type: 'RSS' as const },
   { slug: 'espn-brasil', name: 'ESPN Brasil', baseUrl: 'https://www.espn.com.br/futebol/time/_/id/874/corinthians', type: 'WEBSITE' as const },
   { slug: 'lance', name: 'Lance!', baseUrl: 'https://www.lance.com.br/corinthians/', type: 'WEBSITE' as const },
   { slug: 'corinthians-oficial', name: 'Sport Club Corinthians Paulista (oficial)', baseUrl: 'https://www.corinthians.com.br', type: 'OFFICIAL' as const },
@@ -24,6 +25,7 @@ const sources = [
 const permissions = [
   { key: 'sources:read', description: 'Consultar fontes cadastradas.' },
   { key: 'sources:write', description: 'Criar, alterar e desativar fontes.' },
+  { key: 'sources:fetch', description: 'Solicitar e acompanhar coleta de fontes RSS.' },
   { key: 'articles:read', description: 'Consultar rascunhos e matérias.' },
   { key: 'articles:write', description: 'Criar e editar rascunhos.' },
   { key: 'articles:publish', description: 'Publicar ou retirar matérias aprovadas.' },
@@ -34,7 +36,7 @@ const permissions = [
 
 const roles = [
   { name: 'admin', description: 'Acesso administrativo completo.', permissions: permissions.map(({ key }) => key) },
-  { name: 'editor', description: 'Gestão editorial de rascunhos e consulta de fontes.', permissions: ['sources:read', 'articles:read', 'articles:write', 'raw-articles:read'] },
+  { name: 'editor', description: 'Gestão editorial de rascunhos e consulta de fontes.', permissions: ['sources:read', 'sources:fetch', 'articles:read', 'articles:write', 'raw-articles:read'] },
   { name: 'analyst', description: 'Consulta de fontes, matérias, itens e workflows.', permissions: ['sources:read', 'articles:read', 'raw-articles:read', 'workflows:read'] },
 ];
 
@@ -50,7 +52,7 @@ try {
   for (const source of sources) {
     await prisma.source.upsert({
       where: { slug: source.slug },
-      update: { name: source.name, baseUrl: source.baseUrl, type: source.type },
+      update: { name: source.name },
       create: { ...source, isActive: false, fetchIntervalMinutes: 5, trustWeight: 50 },
     });
   }

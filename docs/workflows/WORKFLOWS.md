@@ -4,7 +4,7 @@ n8n coordena agenda, chamadas e integrações; o backend valida domínio e persi
 
 | ID | Entrada / agenda | Etapas principais | Falhas e idempotência |
 |---|---|---|---|
-| WF01 Source Monitoring | Por fonte, padrão inicial 5 min configurável | Buscar fontes ativas e solicitar coleta | Backoff, circuit breaker; chave fonte/janela |
+| WF01 Source Monitoring | Por fonte, padrão inicial 5 min configurável | Backend agenda feeds RSS ativos; coleta manual via `POST /api/v1/admin/sources/{id}/fetch` | Chave idempotente fonte/janela; intervalos por fonte |
 | WF02 Content Extraction | Itens descobertos | Normalizar via adaptador e persistir metadados permitidos | Não contornar acesso; URL/hash único |
 | WF03 Deduplication | Item normalizado | Hash, URL canônica e sinais textuais | Repetição não cria item |
 | WF04 Story Clustering | Item novo | Consultar engine, associar ou abrir cluster | Operação repetível com vínculo único |
