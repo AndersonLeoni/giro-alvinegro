@@ -18,6 +18,10 @@ Esta arquitetura organiza o produto em módulos independentes e entrega o portal
 
 Versões concretas de dependências e ferramentas serão fixadas na Fase 1, após verificar compatibilidade e manutenção vigentes.
 
+### Base da Fase 1
+
+O monorepo usa npm workspaces e Node.js 24. O portal usa Next.js 16.5, React 19.3 e Tailwind CSS 4; a API usa Fastify 5, TypeScript, Zod e `tsx` no desenvolvimento. O compose fixa n8n 2.50.7 e PostgreSQL 17 (tag Alpine). Serviços publicados apenas em loopback para uso local. Versões e tags devem ser atualizadas de forma deliberada; deploy público não faz parte desta fase.
+
 ## Domínios e fluxo
 
 1. **Fontes e ingestão**: agenda solicita coleta; adaptador obtém itens permitidos e registra tentativa, URL, metadados e conteúdo acessível mínimo.

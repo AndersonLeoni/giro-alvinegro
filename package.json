@@ -1,0 +1,12 @@
+{
+  "name": "giro-alvinegro",
+  "private": true,
+  "workspaces": ["apps/api", "apps/web"],
+  "engines": { "node": ">=24 <25", "npm": ">=11 <12" },
+  "scripts": {
+    "dev:api": "npm run dev --workspace @giro-alvinegro/api",
+    "dev:web": "npm run dev --workspace @giro-alvinegro/web",
+    "build:api": "npm run build --workspace @giro-alvinegro/api",
+    "build:web": "npm run build --workspace @giro-alvinegro/web"
+  }
+}

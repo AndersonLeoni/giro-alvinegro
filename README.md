@@ -6,7 +6,7 @@ Portal independente de notícias do Sport Club Corinthians Paulista, planejado p
 
 ## Estado do projeto
 
-O repositório está na **Fase 0 — Planejamento e arquitetura**. Os documentos técnicos estão em `docs/`. Ainda não há aplicação, integração ativa, coleta de notícias ou publicação automática implementada.
+O projeto está na **Fase 1 — Infraestrutura inicial**. Há esqueletos locais do portal e da API, mais PostgreSQL e n8n via Docker Compose. As fases de banco de dados da aplicação, portal editorial, coleta e publicação ainda não foram implementadas. Não há notícias reais nem fictícias servidas pelo portal.
 
 ## Documentos
 
@@ -19,7 +19,8 @@ O repositório está na **Fase 0 — Planejamento e arquitetura**. Os documentos
 - [Regras editoriais](docs/editorial/EDITORIAL_RULES.md)
 - [Segurança](docs/SECURITY.md)
 - [Plano de testes](docs/TEST_PLAN.md)
+- [Execução local](docs/operations/LOCAL_DEVELOPMENT.md)
 
-## Próxima etapa
+## Início local
 
-Revisar e aprovar a Fase 0. A Fase 1 (infraestrutura) começa somente após autorização explícita, conforme o protocolo do documento mestre.
+Consulte [Execução local](docs/operations/LOCAL_DEVELOPMENT.md). Requer Node.js 24 e Docker Compose. O Docker precisa estar instalado e ativo para iniciar os serviços conteinerizados.
