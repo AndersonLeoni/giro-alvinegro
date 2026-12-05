@@ -1,0 +1,716 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SourceType {
+  RSS      @map("rss")
+  API      @map("api")
+  WEBSITE  @map("website")
+  OFFICIAL @map("official")
+
+  @@map("source_type")
+}
+
+enum FetchStatus {
+  RUNNING   @map("running")
+  SUCCEEDED @map("succeeded")
+  PARTIAL   @map("partial")
+  FAILED    @map("failed")
+
+  @@map("fetch_status")
+}
+
+enum RawArticleStatus {
+  DISCOVERED   @map("discovered")
+  NORMALIZED   @map("normalized")
+  ASSIGNED     @map("assigned")
+  DUPLICATE    @map("duplicate")
+  REJECTED     @map("rejected")
+  QUARANTINED  @map("quarantined")
+
+  @@map("raw_article_status")
+}
+
+enum StoryClusterStatus {
+  OPEN       @map("open")
+  MONITORING @map("monitoring")
+  RESOLVED   @map("resolved")
+  ARCHIVED   @map("archived")
+
+  @@map("story_cluster_status")
+}
+
+enum EntityType {
+  PLAYER         @map("player")
+  CLUB           @map("club")
+  PERSON         @map("person")
+  COMPETITION    @map("competition")
+  ORGANIZATION   @map("organization")
+  LOCATION       @map("location")
+  OTHER          @map("other")
+
+  @@map("entity_type")
+}
+
+enum ArticleStatus {
+  DRAFT       @map("draft")
+  EVALUATING  @map("evaluating")
+  QUEUED      @map("queued")
+  QUARANTINED @map("quarantined")
+  SCHEDULED   @map("scheduled")
+  PUBLISHED   @map("published")
+  RETRACTED   @map("retracted")
+
+  @@map("article_status")
+}
+
+enum AiPurpose {
+  CLUSTERING            @map("clustering")
+  FACT_CHECK            @map("fact_check")
+  EDITORIAL_GENERATION  @map("editorial_generation")
+  SEO                   @map("seo")
+  SHARE_CARD            @map("share_card")
+  NEWSLETTER            @map("newsletter")
+  OTHER                 @map("other")
+
+  @@map("ai_purpose")
+}
+
+enum AiGenerationStatus {
+  COMPLETED @map("completed")
+  FAILED    @map("failed")
+
+  @@map("ai_generation_status")
+}
+
+enum EvaluationDecision {
+  ELIGIBLE   @map("eligible")
+  REPROCESS  @map("reprocess")
+  QUARANTINE @map("quarantine")
+  BLOCKED    @map("blocked")
+
+  @@map("evaluation_decision")
+}
+
+enum MediaLicenseType {
+  OWNED             @map("owned")
+  LICENSED          @map("licensed")
+  PUBLIC_DOMAIN     @map("public_domain")
+  CREATIVE_COMMONS  @map("creative_commons")
+  PERMISSION        @map("permission")
+  UNKNOWN           @map("unknown")
+
+  @@map("media_license_type")
+}
+
+enum ShareFormat {
+  OG    @map("og")
+  FEED  @map("feed")
+  STORY @map("story")
+
+  @@map("share_format")
+}
+
+enum ShareChannel {
+  WHATSAPP  @map("whatsapp")
+  INSTAGRAM @map("instagram")
+  TELEGRAM  @map("telegram")
+  FACEBOOK  @map("facebook")
+  X         @map("x")
+  NATIVE    @map("native")
+  COPY_LINK @map("copy_link")
+  DOWNLOAD  @map("download")
+  OTHER     @map("other")
+
+  @@map("share_channel")
+}
+
+enum ShareEventType {
+  BUTTON_CLICK    @map("button_click")
+  PREVIEW         @map("preview")
+  IMAGE_DOWNLOAD  @map("image_download")
+  NATIVE_SUCCESS  @map("native_success")
+  LINK_COPY       @map("link_copy")
+
+  @@map("share_event_type")
+}
+
+enum SubscriberStatus {
+  PENDING       @map("pending")
+  CONFIRMED     @map("confirmed")
+  UNSUBSCRIBED  @map("unsubscribed")
+  BOUNCED       @map("bounced")
+
+  @@map("subscriber_status")
+}
+
+enum CampaignStatus {
+  DRAFT      @map("draft")
+  SCHEDULED  @map("scheduled")
+  SENDING    @map("sending")
+  SENT       @map("sent")
+  FAILED     @map("failed")
+  CANCELLED  @map("cancelled")
+
+  @@map("campaign_status")
+}
+
+enum DeliveryStatus {
+  QUEUED         @map("queued")
+  SENT           @map("sent")
+  DELIVERED      @map("delivered")
+  OPENED         @map("opened")
+  CLICKED        @map("clicked")
+  BOUNCED        @map("bounced")
+  COMPLAINED     @map("complained")
+  UNSUBSCRIBED   @map("unsubscribed")
+  FAILED         @map("failed")
+
+  @@map("delivery_status")
+}
+
+enum WorkflowStatus {
+  RUNNING    @map("running")
+  SUCCEEDED  @map("succeeded")
+  FAILED     @map("failed")
+  WAITING    @map("waiting")
+  RETRYING   @map("retrying")
+  CANCELLED  @map("cancelled")
+
+  @@map("workflow_status")
+}
+
+enum LogLevel {
+  DEBUG @map("debug")
+  INFO  @map("info")
+  WARN  @map("warn")
+  ERROR @map("error")
+
+  @@map("log_level")
+}
+
+model User {
+  id           String      @id @default(uuid()) @db.Uuid
+  email        String      @unique @db.VarChar(320)
+  displayName  String      @map("display_name") @db.VarChar(120)
+  passwordHash String      @map("password_hash") @db.Text
+  isActive     Boolean     @default(true) @map("is_active")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  roles        UserRole[]
+  auditLogs    AuditLog[]
+  articleVersions ArticleVersion[]
+
+  @@map("users")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique @db.VarChar(80)
+  description String?          @db.Text
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique @db.VarChar(120)
+  description String?          @db.Text
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId    String   @map("user_id") @db.Uuid
+  roleId    String   @map("role_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(120)
+  targetType String   @map("target_type") @db.VarChar(100)
+  targetId   String?  @map("target_id") @db.VarChar(120)
+  metadata   Json?    @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@map("audit_logs")
+}
+
+model Source {
+  id                    String       @id @default(uuid()) @db.Uuid
+  slug                  String       @unique @db.VarChar(100)
+  name                  String       @db.VarChar(160)
+  baseUrl               String       @map("base_url") @db.Text
+  type                  SourceType
+  isActive              Boolean      @default(false) @map("is_active")
+  fetchIntervalMinutes  Int          @default(5) @map("fetch_interval_minutes")
+  trustWeight           Int          @default(50) @map("trust_weight")
+  lastFetchedAt         DateTime?    @map("last_fetched_at") @db.Timestamptz(6)
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  fetches               SourceFetch[]
+  rawArticles           RawArticle[]
+
+  @@index([isActive, lastFetchedAt])
+  @@map("sources")
+}
+
+model SourceFetch {
+  id             String      @id @default(uuid()) @db.Uuid
+  sourceId       String      @map("source_id") @db.Uuid
+  status         FetchStatus @default(RUNNING)
+  idempotencyKey String?     @unique @map("idempotency_key") @db.VarChar(200)
+  startedAt      DateTime    @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt     DateTime?   @map("finished_at") @db.Timestamptz(6)
+  recordsFound   Int         @default(0) @map("records_found")
+  errorCode      String?     @map("error_code") @db.VarChar(100)
+  errorSummary   String?     @map("error_summary") @db.Text
+  source         Source      @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
+  @@index([sourceId, startedAt])
+  @@index([status, startedAt])
+  @@map("source_fetches")
+}
+
+model RawArticle {
+  id             String            @id @default(uuid()) @db.Uuid
+  sourceId       String            @map("source_id") @db.Uuid
+  sourceUrl      String            @map("source_url") @db.Text
+  canonicalUrl   String?           @map("canonical_url") @db.Text
+  title          String            @db.VarChar(500)
+  subtitle       String?           @db.Text
+  author         String?           @db.VarChar(200)
+  publishedAt    DateTime?         @map("published_at") @db.Timestamptz(6)
+  fetchedAt      DateTime          @default(now()) @map("fetched_at") @db.Timestamptz(6)
+  contentExcerpt String?           @map("content_excerpt") @db.Text
+  contentHash    String?           @map("content_hash") @db.VarChar(128)
+  metadata       Json?             @db.JsonB
+  status         RawArticleStatus  @default(DISCOVERED)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  source         Source            @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  clusters       ClusterArticle[]
+  articleSources ArticleSource[]
+  entities       RawArticleEntity[]
+
+  @@unique([sourceId, canonicalUrl])
+  @@index([status, fetchedAt])
+  @@index([publishedAt])
+  @@index([contentHash])
+  @@map("raw_articles")
+}
+
+model Entity {
+  id             String               @id @default(uuid()) @db.Uuid
+  name           String               @db.VarChar(200)
+  normalizedName String               @map("normalized_name") @db.VarChar(200)
+  type           EntityType
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  rawMentions    RawArticleEntity[]
+  clusterLinks   StoryClusterEntity[]
+
+  @@unique([normalizedName, type])
+  @@index([type, normalizedName])
+  @@map("entities")
+}
+
+model RawArticleEntity {
+  rawArticleId String     @map("raw_article_id") @db.Uuid
+  entityId     String     @map("entity_id") @db.Uuid
+  confidence   Int?
+  rawArticle   RawArticle @relation(fields: [rawArticleId], references: [id], onDelete: Cascade)
+  entity       Entity     @relation(fields: [entityId], references: [id], onDelete: Restrict)
+
+  @@id([rawArticleId, entityId])
+  @@index([entityId])
+  @@map("raw_article_entities")
+}
+
+model StoryCluster {
+  id             String               @id @default(uuid()) @db.Uuid
+  subject        String               @db.VarChar(500)
+  status         StoryClusterStatus   @default(OPEN)
+  confidence     Int?
+  lastUpdatedAt  DateTime             @default(now()) @map("last_updated_at") @db.Timestamptz(6)
+  resolvedAt     DateTime?            @map("resolved_at") @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  rawArticles    ClusterArticle[]
+  entities       StoryClusterEntity[]
+  articles       Article[]
+
+  @@index([status, lastUpdatedAt])
+  @@map("story_clusters")
+}
+
+model ClusterArticle {
+  storyClusterId String       @map("story_cluster_id") @db.Uuid
+  rawArticleId   String       @map("raw_article_id") @db.Uuid
+  similarity     Float?
+  assignedAt     DateTime     @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  cluster        StoryCluster @relation(fields: [storyClusterId], references: [id], onDelete: Cascade)
+  rawArticle     RawArticle   @relation(fields: [rawArticleId], references: [id], onDelete: Cascade)
+
+  @@id([storyClusterId, rawArticleId])
+  @@index([rawArticleId])
+  @@map("cluster_articles")
+}
+
+model StoryClusterEntity {
+  storyClusterId String       @map("story_cluster_id") @db.Uuid
+  entityId       String       @map("entity_id") @db.Uuid
+  cluster        StoryCluster @relation(fields: [storyClusterId], references: [id], onDelete: Cascade)
+  entity         Entity       @relation(fields: [entityId], references: [id], onDelete: Restrict)
+
+  @@id([storyClusterId, entityId])
+  @@index([entityId])
+  @@map("story_cluster_entities")
+}
+
+model Category {
+  id          String      @id @default(uuid()) @db.Uuid
+  slug        String      @unique @db.VarChar(120)
+  name        String      @db.VarChar(120)
+  description String?     @db.Text
+  isActive    Boolean     @default(true) @map("is_active")
+  sortOrder   Int         @default(0) @map("sort_order")
+  parentId    String?     @map("parent_id") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  parent      Category?   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[]  @relation("CategoryTree")
+  articles    Article[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model Tag {
+  id        String      @id @default(uuid()) @db.Uuid
+  slug      String      @unique @db.VarChar(120)
+  name      String      @db.VarChar(120)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  articles  ArticleTag[]
+
+  @@map("tags")
+}
+
+model MediaAsset {
+  id               String           @id @default(uuid()) @db.Uuid
+  storageKey       String           @unique @map("storage_key") @db.Text
+  publicUrl        String?          @map("public_url") @db.Text
+  mimeType         String           @map("mime_type") @db.VarChar(120)
+  width            Int?
+  height           Int?
+  altText          String?          @map("alt_text") @db.Text
+  licenseType      MediaLicenseType @default(UNKNOWN) @map("license_type")
+  licenseSource    String?          @map("license_source") @db.Text
+  rightsExpiresAt  DateTime?        @map("rights_expires_at") @db.Timestamptz(6)
+  sha256           String?          @db.VarChar(64)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  heroForArticles  Article[]
+  shareCards       ShareCard[]
+
+  @@index([licenseType, rightsExpiresAt])
+  @@index([sha256])
+  @@map("media_assets")
+}
+
+model Article {
+  id                String              @id @default(uuid()) @db.Uuid
+  slug              String              @unique @db.VarChar(220)
+  title             String              @db.VarChar(240)
+  subtitle          String?             @db.Text
+  summary           String?             @db.Text
+  content           String              @db.Text
+  status            ArticleStatus       @default(DRAFT)
+  editorialScore    Int?                @map("editorial_score")
+  categoryId        String              @map("category_id") @db.Uuid
+  storyClusterId    String?             @map("story_cluster_id") @db.Uuid
+  heroMediaId       String?             @map("hero_media_id") @db.Uuid
+  publishedAt       DateTime?           @map("published_at") @db.Timestamptz(6)
+  scheduledAt       DateTime?           @map("scheduled_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  category          Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  storyCluster      StoryCluster?       @relation(fields: [storyClusterId], references: [id], onDelete: SetNull)
+  heroMedia         MediaAsset?         @relation(fields: [heroMediaId], references: [id], onDelete: SetNull)
+  versions          ArticleVersion[]
+  sources           ArticleSource[]
+  tags              ArticleTag[]
+  shareCards        ShareCard[]
+  shareEvents       ShareEvent[]
+  generations       AiGeneration[]
+  evaluations       EditorialEvaluation[]
+  seoMetrics        SeoMetric[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId, status, publishedAt])
+  @@index([storyClusterId])
+  @@map("articles")
+}
+
+model ArticleVersion {
+  id           String    @id @default(uuid()) @db.Uuid
+  articleId    String    @map("article_id") @db.Uuid
+  version      Int
+  title        String    @db.VarChar(240)
+  subtitle     String?   @db.Text
+  summary      String?   @db.Text
+  content      String    @db.Text
+  changeReason String?   @map("change_reason") @db.Text
+  authorId     String?   @map("author_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  article      Article   @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  author       User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@unique([articleId, version])
+  @@index([authorId, createdAt])
+  @@map("article_versions")
+}
+
+model ArticleSource {
+  articleId       String     @map("article_id") @db.Uuid
+  rawArticleId    String     @map("raw_article_id") @db.Uuid
+  attributionText String?    @map("attribution_text") @db.Text
+  isPrimary       Boolean    @default(false) @map("is_primary")
+  addedAt         DateTime   @default(now()) @map("added_at") @db.Timestamptz(6)
+  article         Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  rawArticle      RawArticle @relation(fields: [rawArticleId], references: [id], onDelete: Restrict)
+
+  @@id([articleId, rawArticleId])
+  @@index([rawArticleId])
+  @@map("article_sources")
+}
+
+model ArticleTag {
+  articleId String   @map("article_id") @db.Uuid
+  tagId     String   @map("tag_id") @db.Uuid
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+  @@map("article_tags")
+}
+
+model AiGeneration {
+  id               String             @id @default(uuid()) @db.Uuid
+  articleId        String?            @map("article_id") @db.Uuid
+  purpose          AiPurpose
+  provider         String             @db.VarChar(100)
+  model            String             @db.VarChar(160)
+  promptVersion    String             @map("prompt_version") @db.VarChar(120)
+  inputHash        String?            @map("input_hash") @db.VarChar(128)
+  inputMetadata    Json?              @map("input_metadata") @db.JsonB
+  output            Json?             @db.JsonB
+  status            AiGenerationStatus @default(COMPLETED)
+  promptTokens      Int?               @map("prompt_tokens")
+  completionTokens  Int?               @map("completion_tokens")
+  costUsd           Decimal?           @map("cost_usd") @db.Decimal(12, 6)
+  errorCode         String?            @map("error_code") @db.VarChar(100)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  article           Article?           @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  evaluations       EditorialEvaluation[]
+
+  @@index([purpose, createdAt])
+  @@index([articleId, createdAt])
+  @@index([provider, model, createdAt])
+  @@map("ai_generations")
+}
+
+model EditorialEvaluation {
+  id                  String              @id @default(uuid()) @db.Uuid
+  articleId           String              @map("article_id") @db.Uuid
+  aiGenerationId      String?             @map("ai_generation_id") @db.Uuid
+  sourceReliability   Int                 @map("source_reliability")
+  factualConsistency  Int                 @map("factual_consistency")
+  originality         Int
+  relevance           Int
+  freshness           Int
+  editorialQuality    Int                 @map("editorial_quality")
+  totalScore          Int                 @map("total_score")
+  decision            EvaluationDecision
+  blockingReasons     String[]            @default([]) @map("blocking_reasons")
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  article             Article             @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  aiGeneration        AiGeneration?       @relation(fields: [aiGenerationId], references: [id], onDelete: SetNull)
+
+  @@index([articleId, createdAt])
+  @@index([decision, totalScore])
+  @@map("editorial_evaluations")
+}
+
+model ShareCard {
+  id              String      @id @default(uuid()) @db.Uuid
+  articleId       String      @map("article_id") @db.Uuid
+  mediaAssetId    String?     @map("media_asset_id") @db.Uuid
+  format          ShareFormat
+  imageUrl        String      @map("image_url") @db.Text
+  imageHash       String?     @map("image_hash") @db.VarChar(128)
+  templateVersion String      @map("template_version") @db.VarChar(80)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  article         Article     @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  mediaAsset      MediaAsset? @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+
+  @@unique([articleId, format, templateVersion])
+  @@index([mediaAssetId])
+  @@map("share_cards")
+}
+
+model ShareEvent {
+  id         String          @id @default(uuid()) @db.Uuid
+  articleId  String          @map("article_id") @db.Uuid
+  channel    ShareChannel
+  eventType  ShareEventType  @map("event_type")
+  campaign   String?         @db.VarChar(120)
+  contentKey String?         @map("content_key") @db.VarChar(160)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  article    Article         @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, createdAt])
+  @@index([channel, eventType, createdAt])
+  @@map("share_events")
+}
+
+model NewsletterSubscriber {
+  id                 String           @id @default(uuid()) @db.Uuid
+  email              String           @unique @db.VarChar(320)
+  status             SubscriberStatus @default(PENDING)
+  consentedAt        DateTime?        @map("consented_at") @db.Timestamptz(6)
+  consentSource      String?          @map("consent_source") @db.VarChar(120)
+  confirmedAt        DateTime?        @map("confirmed_at") @db.Timestamptz(6)
+  unsubscribedAt     DateTime?        @map("unsubscribed_at") @db.Timestamptz(6)
+  confirmationHash   String?          @unique @map("confirmation_hash") @db.VarChar(128)
+  unsubscribeHash    String?          @unique @map("unsubscribe_hash") @db.VarChar(128)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deliveries         NewsletterDelivery[]
+
+  @@index([status, createdAt])
+  @@map("newsletter_subscribers")
+}
+
+model NewsletterCampaign {
+  id          String               @id @default(uuid()) @db.Uuid
+  name        String               @db.VarChar(200)
+  subject     String               @db.VarChar(300)
+  status      CampaignStatus       @default(DRAFT)
+  content     String?              @db.Text
+  scheduledAt DateTime?            @map("scheduled_at") @db.Timestamptz(6)
+  sentAt      DateTime?            @map("sent_at") @db.Timestamptz(6)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deliveries  NewsletterDelivery[]
+
+  @@index([status, scheduledAt])
+  @@map("newsletter_campaigns")
+}
+
+model NewsletterDelivery {
+  id          String               @id @default(uuid()) @db.Uuid
+  subscriberId String              @map("subscriber_id") @db.Uuid
+  campaignId  String               @map("campaign_id") @db.Uuid
+  providerId  String?              @map("provider_id") @db.VarChar(200)
+  status      DeliveryStatus       @default(QUEUED)
+  sentAt      DateTime?            @map("sent_at") @db.Timestamptz(6)
+  deliveredAt DateTime?            @map("delivered_at") @db.Timestamptz(6)
+  errorCode   String?              @map("error_code") @db.VarChar(100)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  subscriber  NewsletterSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Restrict)
+  campaign    NewsletterCampaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriberId, campaignId])
+  @@index([campaignId, status])
+  @@index([subscriberId, createdAt])
+  @@map("newsletter_deliveries")
+}
+
+model WorkflowExecution {
+  id              String         @id @default(uuid()) @db.Uuid
+  workflowKey     String         @map("workflow_key") @db.VarChar(100)
+  n8nExecutionId  String?        @unique @map("n8n_execution_id") @db.VarChar(160)
+  idempotencyKey  String?        @unique @map("idempotency_key") @db.VarChar(200)
+  correlationId   String?        @map("correlation_id") @db.VarChar(160)
+  status          WorkflowStatus @default(RUNNING)
+  startedAt       DateTime       @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?      @map("finished_at") @db.Timestamptz(6)
+  retryCount      Int            @default(0) @map("retry_count")
+  errorCode       String?        @map("error_code") @db.VarChar(100)
+  errorSummary    String?        @map("error_summary") @db.Text
+
+  @@index([workflowKey, startedAt])
+  @@index([status, startedAt])
+  @@index([correlationId])
+  @@map("workflow_executions")
+}
+
+model SystemLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  level     LogLevel
+  event     String   @db.VarChar(160)
+  message   String   @db.Text
+  metadata  Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([level, createdAt])
+  @@index([event, createdAt])
+  @@map("system_logs")
+}
+
+model SystemMetric {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(160)
+  value     Decimal  @db.Decimal(20, 6)
+  labels    Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([name, createdAt])
+  @@map("system_metrics")
+}
+
+model SeoMetric {
+  id             String   @id @default(uuid()) @db.Uuid
+  articleId      String?  @map("article_id") @db.Uuid
+  metricDate     DateTime @map("metric_date") @db.Date
+  source         String   @db.VarChar(80)
+  impressions    Int      @default(0)
+  clicks         Int      @default(0)
+  clickThroughRate Float? @map("click_through_rate")
+  averagePosition Float? @map("average_position")
+  article        Article? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+
+  @@unique([articleId, metricDate, source])
+  @@index([source, metricDate])
+  @@map("seo_metrics")
+}
