@@ -2,8 +2,13 @@ import Link from 'next/link';
 import { EmptyEditorialState } from '../components/empty-editorial-state';
 import { SectionHeading } from '../components/section-heading';
 import { categories } from '../lib/categories';
+import { getPublishedArticles } from '../lib/articles';
+import { ArticleList } from '../components/article-list';
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const articles = await getPublishedArticles(3);
   return (
     <main id="conteudo">
       <section className="home-hero">
@@ -51,11 +56,11 @@ export default function HomePage() {
             title="Últimas do Timão"
             action={<Link className="text-link" href="/noticias">Ir para notícias <span aria-hidden="true">↗</span></Link>}
           />
-          <EmptyEditorialState
-            eyebrow="REDAÇÃO EM PREPARAÇÃO"
-            title="Nenhuma notícia publicada ainda."
-            description="Quando uma matéria entrar no ar, ela aparece aqui com data, categoria e suas fontes. Sem manchetes de exemplo e sem rumor tratado como fato."
-          />
+          {articles?.length ? <ArticleList articles={articles} /> : <EmptyEditorialState
+            eyebrow={articles ? 'REDAÇÃO EM PREPARAÇÃO' : 'CONEXÃO INDISPONÍVEL'}
+            title={articles ? 'Nenhuma notícia publicada ainda.' : 'Não foi possível carregar as notícias.'}
+            description={articles ? 'Quando uma matéria entrar no ar, ela aparece aqui com data, categoria e suas fontes.' : 'A página não conseguiu consultar o serviço de notícias. Tente novamente em instantes.'}
+          />}
         </div>
       </section>
 

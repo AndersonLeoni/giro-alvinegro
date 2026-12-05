@@ -88,6 +88,7 @@ services:
     command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
     environment:
       PORT: 3000
+      INTERNAL_API_URL: http://api:4000
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

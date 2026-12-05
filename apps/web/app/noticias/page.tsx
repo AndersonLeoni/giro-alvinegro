@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import { EmptyEditorialState } from '../../components/empty-editorial-state';
 import { SectionHeading } from '../../components/section-heading';
+import { ArticleList } from '../../components/article-list';
+import { getPublishedArticles } from '../../lib/articles';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Últimas notícias | Giro Alvinegro',
   description: 'Acompanhe as últimas notícias do Corinthians no Giro Alvinegro.',
 };
 
-export default function LatestNewsPage() {
+export default async function LatestNewsPage() {
+  const articles = await getPublishedArticles(50);
   return (
     <main className="inner-page" id="conteudo">
       <div className="site-container">
@@ -17,11 +22,11 @@ export default function LatestNewsPage() {
           <p>Informação sobre o Corinthians, com as fontes e o contexto sempre por perto.</p>
         </div>
         <SectionHeading eyebrow="FEED EDITORIAL" title="O que está acontecendo" />
-        <EmptyEditorialState
-          eyebrow="NENHUMA PUBLICAÇÃO NO AR"
-          title="O feed ainda está vazio."
-          description="Esta página vai reunir as matérias publicadas pelo Giro. Estamos preparando a estrutura editorial antes de abrir a cobertura."
-        />
+        {articles?.length ? <ArticleList articles={articles} /> : <EmptyEditorialState
+          eyebrow={articles ? 'NENHUMA PUBLICAÇÃO NO AR' : 'CONEXÃO INDISPONÍVEL'}
+          title={articles ? 'O feed ainda está vazio.' : 'Não foi possível carregar as notícias.'}
+          description={articles ? 'As matérias publicadas pelo Giro aparecerão aqui com data, categoria e fontes.' : 'A página não conseguiu consultar o serviço de notícias. Tente novamente em instantes.'}
+        />}
       </div>
     </main>
   );
