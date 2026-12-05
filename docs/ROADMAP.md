@@ -7,7 +7,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 0 | Planejamento e arquitetura | Arquitetura, roadmap, modelo de dados, contratos, workflows, regras editoriais, segurança e plano de validação | Concluída |
 | 1 | Infraestrutura | Aplicações esqueleto, configuração local, serviços e health checks | Concluída; builds, Compose e health checks executados |
 | 2 | Banco | Schema Prisma, migrações e seed exclusivamente demonstrativo | Concluída; validação, geração, compilação, migration e seed executadas |
-| 3 | Portal | Identidade, navegação e páginas públicas responsivas sem notícias falsas | Não iniciada |
+| 3 | Portal | Identidade, navegação e páginas públicas responsivas sem notícias falsas | Concluída; home, editorias, notícias, matéria e sobre com layout responsivo |
 | 4 | Backend | API, autenticação e gestão de fontes/artigos | Não iniciada |
 | 5 | Ingestão | Adaptadores permitidos, extração, normalização e persistência | Não iniciada |
 | 6 | Intelligence Engine | Deduplicação, clusters, evidências e avaliação factual | Não iniciada |

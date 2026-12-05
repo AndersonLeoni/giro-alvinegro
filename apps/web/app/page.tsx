@@ -1,38 +1,102 @@
+import Link from 'next/link';
+import { EmptyEditorialState } from '../components/empty-editorial-state';
+import { SectionHeading } from '../components/section-heading';
+import { categories } from '../lib/categories';
+
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-zinc-950 text-white">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <a href="/" className="text-xl font-black tracking-tight" aria-label="Giro Alvinegro, início">
-            GIRO <span className="text-red-500">ALVINEGRO</span>
-          </a>
-          <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-zinc-300">
-            PORTAL INDEPENDENTE
-          </span>
-        </div>
-      </header>
+    <main id="conteudo">
+      <section className="home-hero">
+        <div className="site-container hero-grid">
+          <div className="hero-copy">
+            <p className="hero-kicker"><span /> PORTAL INDEPENDENTE DO CORINTHIANS</p>
+            <h1>Tudo sobre o Timão.<br /><em>Com contexto.</em></h1>
+            <p className="hero-description">
+              Uma nova casa para acompanhar o Corinthians com informação, origem clara e respeito por quem torce.
+            </p>
+            <div className="hero-actions">
+              <Link className="button button-light" href="/noticias">
+                Ver últimas notícias <span aria-hidden="true">↗</span>
+              </Link>
+              <a className="text-link text-link-light" href="#editorias">Conhecer editorias <span aria-hidden="true">↓</span></a>
+            </div>
+            <div className="hero-note"><span className="note-line" /> Informação responsável. Independência editorial.</div>
+          </div>
 
-      <section className="mx-auto flex max-w-6xl flex-col px-6 py-24 sm:py-36">
-        <p className="mb-5 text-sm font-semibold uppercase tracking-[0.24em] text-red-400">
-          Tudo sobre o Timão. Em um só lugar.
-        </p>
-        <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">
-          O Giro Alvinegro está sendo preparado.
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-8 text-zinc-300">
-          Estamos construindo um portal independente dedicado ao Corinthians, com compromisso com a origem e a qualidade da informação.
-        </p>
-        <div className="mt-10 flex items-center gap-3 text-sm text-zinc-400">
-          <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
-          Base inicial preparada; conteúdo editorial ainda não conectado.
+          <div className="hero-art" aria-label="Arte tipográfica da marca Giro Alvinegro">
+            <div className="art-orbit orbit-one" />
+            <div className="art-orbit orbit-two" />
+            <div className="art-crosshair crosshair-top" />
+            <div className="art-crosshair crosshair-bottom" />
+            <div className="art-ring"><span>G</span></div>
+            <p className="art-label art-label-top">GIRO<br />ALVINEGRO</p>
+            <p className="art-label art-label-bottom">FIEL AO FATO<br /><span>DESDE O PRIMEIRO GIRO</span></p>
+            <span className="art-number">01</span>
+          </div>
+        </div>
+        <div className="hero-ticker" aria-hidden="true">
+          <div className="site-container ticker-inner">
+            <span>NOTÍCIA COM ORIGEM</span><i />
+            <span>COBERTURA INDEPENDENTE</span><i />
+            <span>PAIXÃO COM RESPONSABILIDADE</span><i />
+            <span>NOTÍCIA COM ORIGEM</span>
+          </div>
         </div>
       </section>
 
-      <footer className="border-t border-white/10">
-        <div className="mx-auto max-w-6xl px-6 py-6 text-xs leading-5 text-zinc-500">
-          O Giro Alvinegro é um projeto independente e não possui vínculo oficial com o Sport Club Corinthians Paulista.
+      <section className="latest-section page-section">
+        <div className="site-container">
+          <SectionHeading
+            eyebrow="O GIRO COMEÇA AQUI"
+            title="Últimas do Timão"
+            action={<Link className="text-link" href="/noticias">Ir para notícias <span aria-hidden="true">↗</span></Link>}
+          />
+          <EmptyEditorialState
+            eyebrow="REDAÇÃO EM PREPARAÇÃO"
+            title="Nenhuma notícia publicada ainda."
+            description="Quando uma matéria entrar no ar, ela aparece aqui com data, categoria e suas fontes. Sem manchetes de exemplo e sem rumor tratado como fato."
+          />
         </div>
-      </footer>
+      </section>
+
+      <section className="editorial-promise">
+        <div className="site-container promise-grid">
+          <div className="promise-stamp" aria-hidden="true"><span>GA</span><i>·</i><span>01</span></div>
+          <div className="promise-copy">
+            <p className="eyebrow eyebrow-red">O JEITO GIRO DE INFORMAR</p>
+            <h2>Paixão na arquibancada.<br /><span>Responsabilidade na notícia.</span></h2>
+          </div>
+          <p className="promise-description">Cada informação precisa ter origem. Cada história merece contexto. Esse é o compromisso que guia o portal.</p>
+        </div>
+      </section>
+
+      <section className="categories-section page-section" id="editorias">
+        <div className="site-container">
+          <SectionHeading eyebrow="NAVEGUE PELO UNIVERSO ALVINEGRO" title="Cada assunto, no seu lugar." />
+          <div className="category-grid">
+            {categories.map((category, index) => (
+              <Link className="category-card" href={`/categoria/${category.slug}`} key={category.slug}>
+                <span className="category-card-top"><span>{category.eyebrow}</span><span className="category-arrow" aria-hidden="true">↗</span></span>
+                <span className="category-symbol" aria-hidden="true">{category.symbol}</span>
+                <span className="category-card-bottom">
+                  <span><strong>{category.name}</strong><small>{category.description}</small></span>
+                  <span className="category-index">0{index + 1}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="home-bottom page-section">
+        <div className="site-container home-bottom-grid">
+          <div>
+            <p className="eyebrow">UM PORTAL FEITO PARA A FIEL</p>
+            <h2>O Corinthians é gigante.<br /><span>A cobertura também pode ser.</span></h2>
+          </div>
+          <p>O Giro Alvinegro é independente e está sendo construído para reunir informação confiável sobre o Timão — sem confusão com os canais oficiais do clube.</p>
+        </div>
+      </section>
     </main>
   );
 }

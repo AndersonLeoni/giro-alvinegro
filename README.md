@@ -6,7 +6,7 @@ Portal independente de notícias do Sport Club Corinthians Paulista, planejado p
 
 ## Estado do projeto
 
-As Fases 0–2 estão concluídas. O schema PostgreSQL/Prisma foi aplicado localmente e a seed contém somente categorias e fontes inativas. A prévia inicial continua disponível em http://localhost:3000 com o Compose ativo. Coleta, geração de notícias e publicação ainda não estão conectadas.
+As Fases 0–3 estão concluídas. O portal agora tem identidade visual, navegação, home, páginas de editorias e estados vazios para notícias/matérias. O banco local contém somente categorias e fontes inativas: ainda não há notícias reais publicadas. A prévia está disponível em http://localhost:3000 enquanto o Compose estiver ativo; ela ainda não está publicada na internet. Backend editorial, coleta e geração de notícias seguem nas próximas fases.
 
 ## Documentos
 

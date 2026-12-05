@@ -1,10 +1,19 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { SiteFooter } from '../components/site-footer';
+import { SiteHeader } from '../components/site-header';
 
 export const metadata: Metadata = {
-  title: 'Giro Alvinegro | Tudo sobre o Timão',
+  title: 'Giro Alvinegro — Tudo sobre o Timão. Em um só lugar.',
   description:
-    'Portal independente em construção para acompanhar notícias do Corinthians com responsabilidade e contexto.',
+    'Portal independente para acompanhar o Corinthians com informação, origem clara e respeito por quem torce.',
+  applicationName: 'Giro Alvinegro',
+  openGraph: {
+    title: 'Giro Alvinegro — Tudo sobre o Timão. Em um só lugar.',
+    description: 'Cobertura independente do Corinthians, com informação e contexto.',
+    locale: 'pt_BR',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({
@@ -14,7 +23,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }
