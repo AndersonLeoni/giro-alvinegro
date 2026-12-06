@@ -7,6 +7,7 @@ const environmentSchema = z.object({
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(64),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
+  INGESTION_SCHEDULER: z.enum(['api', 'n8n']).default('api'),
   GEMINI_API_KEY: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.string().trim().min(1).optional()),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),

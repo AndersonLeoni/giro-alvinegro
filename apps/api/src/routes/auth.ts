@@ -16,12 +16,18 @@ export async function authRoutes(app: FastifyInstance) {
     config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
     schema: {
       tags: ['Administração · autenticação'],
-      summary: 'Inicia uma sessão administrativa',
+      summary: 'Inicia uma sessão administrativa usando JSON ou HTTP Basic Auth',
+      security: [{ adminLoginBasic: [] }, {}],
       body: {
-        type: 'object',
-        required: ['email', 'password'],
-        additionalProperties: false,
-        properties: { email: { type: 'string', format: 'email' }, password: { type: 'string', format: 'password' } },
+        anyOf: [
+          {
+            type: 'object',
+            required: ['email', 'password'],
+            additionalProperties: false,
+            properties: { email: { type: 'string', format: 'email' }, password: { type: 'string', format: 'password' } },
+          },
+          { type: 'object', maxProperties: 0 },
+        ],
       },
       response: {
         200: {
@@ -36,7 +42,20 @@ export async function authRoutes(app: FastifyInstance) {
       },
     },
   }, async (request) => {
-    const body = parseInput(loginSchema, request.body);
+    const authorization = request.headers.authorization;
+    let credentials: unknown = request.body;
+    if (authorization?.startsWith('Basic ')) {
+      let decoded: string;
+      try {
+        decoded = Buffer.from(authorization.slice(6), 'base64').toString('utf8');
+      } catch {
+        throw new ApiError(400, 'INVALID_CREDENTIALS_FORMAT', 'Formato de autenticação inválido');
+      }
+      const separator = decoded.indexOf(':');
+      if (separator < 1) throw new ApiError(400, 'INVALID_CREDENTIALS_FORMAT', 'Formato de autenticação inválido');
+      credentials = { email: decoded.slice(0, separator), password: decoded.slice(separator + 1) };
+    }
+    const body = parseInput(loginSchema, credentials);
     const user = await prisma.user.findUnique({
       where: { email: body.email.toLowerCase() },
       include: { roles: { include: { role: true } } },

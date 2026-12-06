@@ -4,7 +4,7 @@ n8n coordena agenda, chamadas e integrações; o backend valida domínio e persi
 
 | ID | Entrada / agenda | Etapas principais | Falhas e idempotência |
 |---|---|---|---|
-| WF01 Source Monitoring | Por fonte, padrão inicial 5 min configurável | Backend agenda feeds RSS ativos; coleta manual via `POST /api/v1/admin/sources/{id}/fetch` | Chave idempotente fonte/janela; intervalos por fonte |
+| WF01 Source Monitoring | A cada 5 min, respeitando intervalo configurado por fonte | Lista feeds ativos, coleta os devidos, processa itens descobertos e associa pautas; não gera nem publica matérias | Login via credencial HTTP Basic protegida no n8n; JWT temporário; `Idempotency-Key` por fonte/minuto |
 | WF02 Content Extraction | Itens descobertos | Normalizar via adaptador e persistir metadados permitidos | Não contornar acesso; URL/hash único |
 | WF03 Deduplication | Item descoberto | URL canônica e status deduplicam republicações exatas | Repetição não cria item; republicação não conta como fonte independente |
 | WF04 Story Clustering | Item descoberto | Similaridade determinística de títulos e editoria associa ou abre pauta | Jaccard ≥ 0,45 e dois tokens relevantes comuns; janela de 72 horas |
@@ -29,3 +29,19 @@ n8n coordena agenda, chamadas e integrações; o backend valida domínio e persi
 - Webhooks validam assinatura, origem e replay; entradas são schemas restritos.
 - Cada fluxo registra início, fim, versão, correlation ID e resultado sanitizado no backend.
 - Exportações JSON não incluem credenciais. Workflow não habilitado é documentado como planejado.
+
+## WF01 — Monitoramento de fontes
+
+O workflow versionado em `infrastructure/n8n/workflows/WF01-source-monitoring.json` oferece execução agendada (5 minutos) e manual. Ele consulta até 50 fontes ativas, respeita `fetchIntervalMinutes`, chama a coleta RSS apenas quando a fonte está devida e processa os itens descobertos ao final. A geração de rascunhos e a publicação continuam manuais.
+
+Antes de ativá-lo:
+
+1. Abra `http://localhost:5678` e conclua o cadastro do primeiro usuário proprietário do n8n.
+2. Importe o JSON de WF01 pelo menu **Import from File**.
+3. Crie uma credencial **HTTP Basic Auth** no n8n com o e-mail e a senha de uma conta administrativa do Giro que tenha `sources:read`, `sources:fetch` e `raw-articles:process`. Selecione-a no nó **Autenticar na API**.
+4. No `.env` local, defina `INGESTION_SCHEDULER=n8n` e reinicie a API: `docker compose up -d --force-recreate api`. Isso desliga o agendador duplicado da API antes da ativação do n8n.
+5. Ative WF01 e execute uma vez manualmente. Confira o histórico de execução no n8n e a aba **Fontes** / **Itens descobertos** em `/admin`.
+
+A API aceita HTTP Basic somente no endpoint de login para que o n8n guarde a credencial no cofre criptografado pela `N8N_ENCRYPTION_KEY`; as demais chamadas usam o JWT de 15 minutos retornado pelo login. Não exporte a credencial junto com workflows. A configuração Compose atual publica serviços somente em loopback para desenvolvimento local; não use Basic Auth em conexões de produção sem HTTPS.
+
+O agendador da API continua como padrão (`INGESTION_SCHEDULER=api`) até WF01 estar importado, credenciado e pronto para ativação. Não habilite ambos os agendadores ao mesmo tempo.

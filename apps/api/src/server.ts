@@ -55,6 +55,7 @@ await app.register(swagger, {
     components: {
       securitySchemes: {
         bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+        adminLoginBasic: { type: 'http', scheme: 'basic', description: 'Alternativa para clientes de automação; credencial guardada pelo cliente.' },
       },
     },
   },
@@ -79,13 +80,16 @@ await app.register(adminIngestionRoutes, { prefix: '/api/v1' });
 await app.register(adminIntelligenceRoutes, { prefix: '/api/v1' });
 await app.register(adminArticleRoutes, { prefix: '/api/v1' });
 
-const ingestionTimer = setInterval(() => {
-  void (async () => {
-    await pollDueRssSources();
-    await processPendingRawArticles(50);
-  })().catch((error: unknown) => app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao executar ingestão e agrupamento'));
-}, 60_000);
-ingestionTimer.unref();
+let ingestionTimer: ReturnType<typeof setInterval> | undefined;
+if (environment.INGESTION_SCHEDULER === 'api') {
+  ingestionTimer = setInterval(() => {
+    void (async () => {
+      await pollDueRssSources();
+      await processPendingRawArticles(50);
+    })().catch((error: unknown) => app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao executar ingestão e agrupamento'));
+  }, 60_000);
+  ingestionTimer.unref();
+}
 
 const scheduledPublishingTimer = setInterval(() => {
   void publishDueArticles().then((result) => {
@@ -146,7 +150,7 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Não foi possível concluir a solicitação', requestId: request.id } });
 });
 
-app.addHook('onClose', async () => { clearInterval(ingestionTimer); clearInterval(scheduledPublishingTimer); await prisma.$disconnect(); });
+app.addHook('onClose', async () => { if (ingestionTimer) clearInterval(ingestionTimer); clearInterval(scheduledPublishingTimer); await prisma.$disconnect(); });
 
 try {
   await app.listen({ host: environment.HOST, port: environment.PORT });

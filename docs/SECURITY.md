@@ -36,6 +36,7 @@ Dependências devem ser atualizadas e analisadas na integração contínua/rotin
 - Publicação exige estado `QUEUED`, avaliação `ELIGIBLE` com nota mínima de 85 e pelo menos duas fontes independentes. Publicação e retirada registram chave de idempotência única e auditoria na mesma transação.
 - Alterações editoriais usam ETag/`If-Match`; erros externos são sanitizados e correlacionados por `requestId`.
 - A conta inicial é criada manualmente por `npm run admin:create`; a seed instala papéis e permissões sem gerar credenciais padrão.
+- O endpoint de login também aceita HTTP Basic para automação n8n, submetido a um limite por IP e usado somente para emitir JWT de 15 minutos; os workflows versionados não contêm credenciais. Em produção, Basic Auth só pode trafegar por HTTPS.
 
 ## Ingestão RSS (Fase 5)
 

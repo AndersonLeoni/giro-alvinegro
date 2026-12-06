@@ -40,4 +40,6 @@ Os serviços web, API, n8n e PostgreSQL estão vinculados a `127.0.0.1`; esta co
 
 O script `admin:create` carrega explicitamente o `.env` da raiz do repositório, mesmo sendo executado pelo workspace `apps/api`. Nesta máquina, Docker Desktop 4.101.0 foi instalado por usuário e WSL 2.6.3 está disponível. Portal, API, PostgreSQL e n8n estão disponíveis localmente. A API exige `JWT_SECRET`; a verificação de prontidão também consulta PostgreSQL. A aplicação não está publicada na internet.
 
+Para configurar a automação depois do primeiro acesso ao n8n, siga [Workflows n8n](../workflows/WORKFLOWS.md). O agendador da API permanece ativo enquanto `INGESTION_SCHEDULER=api`; transfira para n8n somente depois de importar WF01, associar a credencial administrativa e estar pronto para ativá-lo.
+
 Para encerrar, use `Ctrl+C` e `docker compose down`. Para apagar os bancos e os dados persistidos locais, `docker compose down -v` remove os volumes.

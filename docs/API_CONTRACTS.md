@@ -22,10 +22,10 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 
 ## Administração
 
-- `POST /admin/auth/login`, `GET /admin/auth/me`: login JWT (15 minutos) e consulta de identidade/permissões. A criação inicial da conta usa `npm run admin:create` no terminal local.
+- `POST /admin/auth/login`, `GET /admin/auth/me`: login JWT (15 minutos) e consulta de identidade/permissões. O login aceita JSON no portal ou HTTP Basic para credenciais protegidas em clientes como n8n. A criação inicial da conta usa `npm run admin:create` no terminal local.
 - A área `/admin` usa um proxy same-origin do Next.js; o JWT fica em cookie `HttpOnly`, `Secure` em produção, `SameSite=Strict`, com escopo limitado a `/api/admin` e expiração igual à sessão de 15 minutos da API. O token não é exposto ao JavaScript do navegador.
 - `GET|POST /admin/sources`, `GET|PATCH|DELETE /admin/sources/{id}`: gestão auditada de fontes; `DELETE` desativa sem apagar histórico.
-- `POST /admin/sources/{id}/fetch`: coleta manual idempotente de feed RSS ativo. O agendador local também busca feeds ativos respeitando o intervalo da fonte.
+- `POST /admin/sources/{id}/fetch`: coleta manual idempotente de feed RSS ativo. A ingestão automática roda na API por padrão; após configurar WF01, `INGESTION_SCHEDULER=n8n` transfere essa agenda ao n8n para evitar coleta duplicada.
 - `POST /admin/sources/{id}/fetch` exige `sources:fetch` e chave `Idempotency-Key`.
 - `GET /admin/raw-articles?status=&sourceId=`: itens descobertos, com metadados e trecho curto permitido.
 - `POST /admin/raw-articles/{id}/process`, `POST /admin/raw-articles/process-pending`: deduplica e agrupa itens descobertos.
