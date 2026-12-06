@@ -7,6 +7,13 @@ type AdminUser = { id: string; email: string; displayName: string; roles: string
 type Article = { id: string; slug: string; title: string; subtitle: string | null; summary: string | null; content: string; status: string; version: number; createdAt: string; publishedAt: string | null; scheduledAt: string | null; category?: { name: string; slug: string }; versions?: Array<{ version: number; changeReason: string; createdAt: string }> };
 type RawItem = { id: string; title: string; contentExcerpt: string | null; sourceUrl: string; status: string; fetchedAt: string; source: { id: string; name: string } };
 type Cluster = { id: string; subject: string; topicKey: string | null; lastUpdatedAt: string; independentSourceCount: number; _count: { rawArticles: number; claims: number } };
+type ClaimClassification = 'OFFICIAL' | 'INDEPENDENTLY_CORROBORATED' | 'ATTRIBUTED' | 'SPECULATIVE' | 'CONFLICTING' | 'UNVERIFIED';
+type EvidenceStance = 'SUPPORTS' | 'CONTRADICTS' | 'MENTIONS';
+type ClusterDetail = Cluster & {
+  rawArticles: Array<{ rawArticle: { id: string; title: string; sourceUrl: string; contentExcerpt: string | null; status: string; source: { id: string; name: string; slug: string } } }>;
+  claims: Array<{ id: string; text: string; classification: ClaimClassification; evidence: Array<{ rawArticleId: string; stance: EvidenceStance }> }>;
+};
+type ClaimDraft = { classification: ClaimClassification; stances: Record<string, EvidenceStance> };
 type Source = { id: string; name: string; slug: string; baseUrl: string; type: string; isActive: boolean; fetchIntervalMinutes: number; lastFetchedAt: string | null; version: number };
 type Envelope<T> = { data: T; error?: { code?: string; message?: string; requestId?: string; details?: unknown } | string };
 type View = 'overview' | 'articles' | 'clusters' | 'ingestion' | 'sources';
@@ -14,6 +21,8 @@ type ArticleForm = Omit<Pick<Article, 'title' | 'subtitle' | 'summary' | 'conten
 
 const statusLabels: Record<string, string> = { DRAFT: 'Rascunho', EVALUATING: 'Em avaliação', QUEUED: 'Na fila', QUARANTINED: 'Quarentena', SCHEDULED: 'Agendada', PUBLISHED: 'Publicada', RETRACTED: 'Retirada' };
 const viewLabels: Record<View, string> = { overview: 'Visão geral', articles: 'Matérias', clusters: 'Pautas', ingestion: 'Coletas', sources: 'Fontes' };
+const claimClassificationLabels: Record<ClaimClassification, string> = { OFFICIAL: 'Confirmação oficial', INDEPENDENTLY_CORROBORATED: 'Corroborada por fontes independentes', ATTRIBUTED: 'Atribuída a uma fonte', SPECULATIVE: 'Especulativa', CONFLICTING: 'Conflitante', UNVERIFIED: 'Não verificada' };
+const evidenceStanceLabels: Record<EvidenceStance, string> = { SUPPORTS: 'Sustenta a afirmação', CONTRADICTS: 'Contradiz a afirmação', MENTIONS: 'Apenas menciona' };
 
 async function adminRequest<T>(path: string, init?: RequestInit): Promise<{ payload: Envelope<T>; etag: string | null }> {
   const headers = new Headers(init?.headers);
@@ -44,6 +53,8 @@ export function AdminDesk() {
   const [view, setView] = useState<View>('overview');
   const [articles, setArticles] = useState<Article[]>([]);
   const [clusters, setClusters] = useState<Cluster[]>([]);
+  const [reviewCluster, setReviewCluster] = useState<ClusterDetail | null>(null);
+  const [claimDrafts, setClaimDrafts] = useState<Record<string, ClaimDraft>>({});
   const [rawItems, setRawItems] = useState<RawItem[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
@@ -207,6 +218,47 @@ export function AdminDesk() {
     finally { setBusy(false); }
   }
 
+  async function reviewClaims(cluster: Cluster) {
+    if (reviewCluster?.id === cluster.id) {
+      setReviewCluster(null);
+      setClaimDrafts({});
+      return;
+    }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { payload } = await adminRequest<ClusterDetail>(`clusters/${cluster.id}`);
+      const detail = payload.data;
+      setReviewCluster(detail);
+      setClaimDrafts(Object.fromEntries(detail.claims.map((claim) => [claim.id, {
+        classification: claim.classification,
+        stances: Object.fromEntries(detail.rawArticles
+          .map(({ rawArticle }) => rawArticle)
+          .filter((rawArticle) => rawArticle.status !== 'DUPLICATE')
+          .map((rawArticle) => [rawArticle.id, claim.evidence.find((evidence) => evidence.rawArticleId === rawArticle.id)?.stance ?? 'MENTIONS'])),
+      }])));
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function saveClaimReview(claimId: string) {
+    if (!reviewCluster) return;
+    const draft = claimDrafts[claimId];
+    if (!draft) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await adminRequest(`clusters/${reviewCluster.id}/claims/${claimId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          classification: draft.classification,
+          evidence: Object.entries(draft.stances).map(([rawArticleId, stance]) => ({ rawArticleId, stance })),
+        }),
+      });
+      setNotice('Revisão da afirmação salva e registrada no histórico editorial.');
+      await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
   const visibleViews = useMemo(() => ([
     ...(has('articles:read') ? ['overview', 'articles'] as View[] : []),
     ...(has('clusters:read') ? ['clusters'] as View[] : []),
@@ -277,7 +329,30 @@ export function AdminDesk() {
           <div className="admin-section-title"><div><p className="eyebrow">INTELLIGENCE ENGINE</p><h2>Pautas abertas</h2></div><span className="admin-count">{clusters.length} pautas</span></div>
           {clusters.length === 0 ? <EmptyPanel title="Nenhuma pauta aberta" text="Quando as fontes trouxerem assuntos novos, eles aparecerão aqui para revisão." /> : <div className="admin-card-list">{clusters.map((cluster) => {
             const hasEnoughSources = cluster.independentSourceCount >= 2;
-            return <article className="admin-list-card" key={cluster.id}><div><span className="admin-overline">{cluster.topicKey ?? 'PAUTA'} · {cluster._count.rawArticles} itens · {cluster._count.claims} alegações · {cluster.independentSourceCount} fontes independentes</span><h3>{cluster.subject}</h3><small>Atualizada em {formatDate(cluster.lastUpdatedAt)}</small>{!hasEnoughSources && <p className="admin-gate-note">O rascunho exige 2 fontes independentes. Esta pauta tem {cluster.independentSourceCount}; colete e processe outra fonte para continuar.</p>}</div>{has('articles:write') && <button className="admin-outline-button" onClick={() => void generateDraft(cluster)} disabled={busy || !hasEnoughSources}>{busy ? 'Gerando…' : hasEnoughSources ? 'Gerar rascunho ↗' : 'Aguardando outra fonte'}</button>}</article>;
+            const expanded = reviewCluster?.id === cluster.id;
+            return <div className="admin-cluster-item" key={cluster.id}>
+              <article className="admin-list-card">
+                <div><span className="admin-overline">{cluster.topicKey ?? 'PAUTA'} · {cluster._count.rawArticles} itens · {cluster._count.claims} alegações · {cluster.independentSourceCount} fontes independentes</span><h3>{cluster.subject}</h3><small>Atualizada em {formatDate(cluster.lastUpdatedAt)}</small>{!hasEnoughSources && <p className="admin-gate-note">O rascunho exige 2 fontes independentes. Esta pauta tem {cluster.independentSourceCount}; colete e processe outra fonte para continuar.</p>}</div>
+                <div className="admin-cluster-actions">
+                  {has('claims:review') && <button className="admin-outline-button" onClick={() => void reviewClaims(cluster)} disabled={busy}>{expanded ? 'Fechar revisão' : 'Revisar alegações'}</button>}
+                  {has('articles:write') && <button className="admin-primary-button" onClick={() => void generateDraft(cluster)} disabled={busy || !hasEnoughSources}>{busy ? 'Aguarde…' : hasEnoughSources ? 'Gerar rascunho ↗' : 'Aguardando outra fonte'}</button>}
+                </div>
+              </article>
+              {expanded && reviewCluster && <section className="admin-claim-review" aria-label={`Revisão editorial: ${cluster.subject}`}>
+                <p className="admin-gate-note">Abra e confira cada matéria original. Marque como favorável somente a fonte que realmente sustenta a afirmação; a classificação será auditada.</p>
+                {reviewCluster.claims.length === 0 ? <p className="admin-gate-note">Esta pauta ainda não tem afirmações para revisar.</p> : reviewCluster.claims.map((claim) => {
+                  const draft = claimDrafts[claim.id];
+                  return <article className="admin-claim-card" key={claim.id}>
+                    <div className="admin-claim-card-head"><div><span className="admin-overline">AFIRMAÇÃO · {claimClassificationLabels[draft?.classification ?? claim.classification]}</span><h4>{claim.text}</h4></div><label>Classificação<select value={draft?.classification ?? claim.classification} disabled={busy} onChange={(event) => setClaimDrafts((current) => ({ ...current, [claim.id]: { ...current[claim.id], classification: event.target.value as ClaimClassification } }))}>{Object.entries(claimClassificationLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>
+                    <div className="admin-evidence-list">{reviewCluster.rawArticles.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => <div className="admin-evidence-row" key={rawArticle.id}>
+                      <div><a href={rawArticle.sourceUrl} target="_blank" rel="noreferrer">{rawArticle.source.name}: {rawArticle.title} ↗</a>{rawArticle.contentExcerpt && <p>{rawArticle.contentExcerpt}</p>}</div>
+                      <label>Leitura da evidência<select value={draft?.stances[rawArticle.id] ?? 'MENTIONS'} disabled={busy} onChange={(event) => setClaimDrafts((current) => ({ ...current, [claim.id]: { ...current[claim.id], stances: { ...current[claim.id].stances, [rawArticle.id]: event.target.value as EvidenceStance } } }))}>{Object.entries(evidenceStanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                    </div>)}</div>
+                    <button className="admin-outline-button" onClick={() => void saveClaimReview(claim.id)} disabled={busy}>{busy ? 'Salvando…' : 'Salvar revisão'}</button>
+                  </article>;
+                })}
+              </section>}
+            </div>;
           })}</div>}
         </section>}
 

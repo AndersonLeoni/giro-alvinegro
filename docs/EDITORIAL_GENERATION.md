@@ -14,8 +14,8 @@ O endpoint `POST /api/v1/admin/clusters/:id/generate-draft` gera um rascunho est
 ## Operação
 
 1. Configure `GEMINI_API_KEY` no `.env` local; nunca o copie para `.env.example`, Dockerfile, logs ou Git.
-2. Revise e classifique as alegações no detalhe da pauta.
-3. Na central, use **Gerar rascunho** em uma pauta elegível. A interface envia o `Idempotency-Key` único automaticamente; chamadas diretas à API precisam enviar esse cabeçalho.
-4. Consulte o rascunho em `GET /api/v1/admin/articles` e revise antes de publicar.
+2. Na central `/admin`, abra **Pautas** e **Revisar alegações**. Consulte os links e trechos de cada fonte, classifique a afirmação e marque a postura que cada evidência realmente apresenta. A alteração é auditada; a classificação `INDEPENDENTLY_CORROBORATED` exige duas fontes independentes favoráveis.
+3. Em uma pauta que reúna duas fontes independentes e pelo menos uma alegação elegível com evidência favorável, use **Gerar rascunho**. A interface envia o `Idempotency-Key` único automaticamente; chamadas diretas à API precisam enviar esse cabeçalho.
+4. Consulte o rascunho na fila **Matérias** e revise antes de publicar.
 
 Consulte também [Intelligence Engine](INTELLIGENCE_ENGINE.md) e [Roadmap](ROADMAP.md).
