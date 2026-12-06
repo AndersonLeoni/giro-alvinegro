@@ -61,10 +61,6 @@
         "queryParameters": {
           "parameters": [
             {
-              "name": "isActive",
-              "value": "true"
-            },
-            {
               "name": "limit",
               "value": "50"
             }
@@ -116,7 +112,7 @@
           "conditions": [
             {
               "id": "9f15c7fa-0540-45dc-bfef-6bc9c279b93a",
-              "leftValue": "={{ !$json.lastFetchedAt || $now.diff(DateTime.fromISO($json.lastFetchedAt), 'minutes').minutes >= $json.fetchIntervalMinutes }}",
+              "leftValue": "={{ $json.isActive && (!$json.lastFetchedAt || $now.diff(DateTime.fromISO($json.lastFetchedAt), 'minutes').minutes >= $json.fetchIntervalMinutes) }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -284,14 +280,14 @@
       "main": [
         [
           {
-            "node": "Coletar RSS da fonte",
+            "node": "Agrupar itens descobertos",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Agrupar itens descobertos",
+            "node": "Coletar RSS da fonte",
             "type": "main",
             "index": 0
           }
@@ -314,7 +310,10 @@
   "settings": {
     "executionOrder": "v1",
     "timezone": "America/Sao_Paulo",
-    "saveManualExecutions": true,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
     "callerPolicy": "workflowsFromSameOwner"
   },
   "versionId": "5fbb71df-f8e7-4ec2-9f89-af9859601a66",

@@ -32,7 +32,7 @@ n8n coordena agenda, chamadas e integrações; o backend valida domínio e persi
 
 ## WF01 — Monitoramento de fontes
 
-O workflow versionado em `infrastructure/n8n/workflows/WF01-source-monitoring.json` oferece execução agendada (5 minutos) e manual. Ele consulta até 50 fontes ativas, respeita `fetchIntervalMinutes`, chama a coleta RSS apenas quando a fonte está devida e processa os itens descobertos ao final. A geração de rascunhos e a publicação continuam manuais.
+O workflow versionado em `infrastructure/n8n/workflows/WF01-source-monitoring.json` oferece execução agendada (5 minutos) e manual. Ele consulta até 50 fontes, filtra as ativas, respeita `fetchIntervalMinutes`, chama a coleta RSS apenas quando a fonte está devida e processa os itens descobertos ao final. O n8n não guarda payloads de sucesso, falha ou execução manual para evitar reter o JWT temporário. A geração de rascunhos e a publicação continuam manuais.
 
 Antes de ativá-lo:
 
