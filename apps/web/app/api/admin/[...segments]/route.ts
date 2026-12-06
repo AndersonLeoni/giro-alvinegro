@@ -83,7 +83,7 @@ async function handle(request: Request, segments: string[]) {
       headers,
       ...(request.method === 'GET' ? {} : { body: await request.text() }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(90_000),
+      signal: AbortSignal.timeout(10 * 60_000),
     });
   } catch {
     return jsonError(503, 'A API não respondeu. Tente novamente em instantes.');

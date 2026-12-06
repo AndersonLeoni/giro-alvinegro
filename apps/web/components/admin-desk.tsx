@@ -225,7 +225,7 @@ export function AdminDesk() {
   }
 
   async function generateDraft(cluster: Cluster) {
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setError(''); setNotice('A geração com o Gemini pode levar alguns minutos. Aguarde o resultado antes de tentar novamente.');
     try {
       await adminRequest(`clusters/${cluster.id}/generate-draft`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:draft:${cluster.id}:${crypto.randomUUID()}` } });
       setNotice('Rascunho gerado. Ele aparecerá na fila de matérias para revisão.'); setView('articles'); await refresh();
@@ -354,7 +354,7 @@ export function AdminDesk() {
                 </div>
               </article>
               {expanded && reviewCluster && <section className="admin-claim-review" aria-label={`Revisão editorial: ${cluster.subject}`}>
-                <p className="admin-gate-note">Abra e confira cada matéria original. Marque como favorável somente a fonte que realmente sustenta a afirmação; a classificação será auditada.</p>
+                <p className="admin-gate-note">Abra e confira cada matéria original. Marque como favorável somente a fonte que realmente sustenta a afirmação; a classificação será auditada. Use “Corroborada por fontes independentes” quando duas fontes jornalísticas independentes confirmarem o fato. “Confirmação oficial” exige evidência de uma fonte oficial, como o clube ou a federação.</p>
                 {reviewCluster.claims.length === 0 ? <p className="admin-gate-note">Esta pauta ainda não tem afirmações para revisar.</p> : reviewCluster.claims.map((claim) => {
                   const draft = claimDrafts[claim.id];
                   return <article className="admin-claim-card" key={claim.id}>
