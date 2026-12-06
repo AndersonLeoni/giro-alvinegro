@@ -11,11 +11,19 @@ O endpoint `POST /api/v1/admin/clusters/:id/generate-draft` gera um rascunho est
 - O retorno precisa corresponder a um schema JSON validado localmente e referenciar apenas IDs de alegações revisadas. Conteúdo estruturado, score, tokens, hash das entradas e versão do prompt ficam registrados.
 - A pontuação usa confiabilidade da fonte (25%), consistência factual (25%), originalidade (15%), relevância (15%), atualidade (10%) e qualidade editorial (10%). Confiabilidade deriva dos pesos cadastrados das fontes e consistência das classificações revisadas; o Gemini avalia os outros quatro critérios. Score 85+ vai para fila editorial; 70–84 fica em avaliação; abaixo de 70 é colocado em quarentena. A publicação continua protegida pelo gate existente e exige ação separada.
 
+## Padrão obrigatório de cada reportagem
+
+- Seguir [as regras editoriais e o padrão visual](editorial/EDITORIAL_RULES.md), mantendo o ritmo da primeira reportagem publicada: imagem hero própria/relacionada, abertura, contexto, seções desenvolvidas e encerramento.
+- O portal gera uma arte editorial dinâmica e original quando a matéria ainda não tem foto licenciada/autorizada; não usar a capa genérica como substituta da imagem individual.
+- Buscar 320–450 palavras e no mínimo 260 palavras validadas pelo backend. Se as evidências não sustentarem profundidade, a API rejeita o texto curto e pede mais fontes/detalhes em vez de criar enchimento.
+- Em resultado de jogo, incluir placar e narrativa cronológica; ficha, gols, escalações, arbitragem, escudos e vídeo somente quando confirmados nos dados revisados. Campos sem evidência são omitidos.
+- Fontes consultadas aparecem ao final da matéria. Manter atribuição no corpo para rumores, falas e informação não corroborada, sem citar veículos como um trabalho acadêmico a cada parágrafo.
+
 ## Operação
 
 1. Configure `GEMINI_API_KEY` no `.env` local; nunca o copie para `.env.example`, Dockerfile, logs ou Git.
 2. Na central `/admin`, abra **Pautas** e **Revisar alegações**. Consulte os links e trechos de cada fonte, classifique a afirmação e marque a postura que cada evidência realmente apresenta. A alteração é auditada; a classificação `INDEPENDENTLY_CORROBORATED` exige duas fontes independentes favoráveis.
 3. Em uma pauta que reúna duas fontes independentes e pelo menos uma alegação elegível com evidência favorável, use **Gerar rascunho**. A interface envia o `Idempotency-Key` único automaticamente; chamadas diretas à API precisam enviar esse cabeçalho.
-4. Consulte o rascunho na fila **Matérias** e revise antes de publicar.
+4. Consulte o rascunho, confira a imagem e a profundidade na fila **Matérias** e revise antes de publicar.
 
 Consulte também [Intelligence Engine](INTELLIGENCE_ENGINE.md) e [Roadmap](ROADMAP.md).

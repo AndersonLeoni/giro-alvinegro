@@ -4,6 +4,15 @@
 
 Informar com agilidade, atribuição clara, precisão e independência. O Giro Alvinegro é independente e não sugere vínculo oficial com o Corinthians. Matérias devem agregar contexto e organização; não copiar ou apenas parafrasear textos de terceiros.
 
+## Padrão visual e ritmo do portal
+
+- Toda reportagem deve abrir com uma imagem editorial própria e relacionada à pauta. Use foto com autorização/licença e crédito visível quando disponível; sem uma imagem autorizada, use a arte editorial original gerada pelo template do Giro. A capa genérica do portal não substitui a imagem da matéria.
+- Manter o ritmo da primeira reportagem publicada: abertura com o fato principal, contexto, desenvolvimento em seções substanciais e fechamento que explique o que vem a seguir. Evitar texto telegráfico, repetição e parágrafos que só recontam o título.
+- Para resultados de jogos, priorizar placar e resumo cronológico dos lances. Incluir ficha do jogo, gols, escalações, arbitragem, escudos e vídeo de melhores momentos quando esses dados estiverem confirmados e houver incorporação verificável. Omitir qualquer campo indisponível; nunca completar por inferência.
+- Para outras pautas, manter a mesma hierarquia visual e profundidade, escolhendo contexto, cronologia, repercussões e próximos passos que as fontes realmente sustentem.
+- Listar as fontes consultadas ao final. No texto, atribuir explicitamente apenas rumores, declarações e informações que não estejam confirmadas de modo independente; não transformar a reportagem em uma citação acadêmica de veículos.
+- A geração deve entregar de 320 a 450 palavras quando as evidências permitirem. Se o material não sustentar profundidade suficiente, pedir mais evidências em vez de preencher com conteúdo genérico.
+
 ## Evidência e linguagem
 
 - Rotular cada afirmação relevante: oficial, corroborada independentemente, atribuída, especulativa, conflitante ou não verificada.

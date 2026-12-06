@@ -34,14 +34,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <div className="story-meta">Publicado em {formatPublishedDate(article.publishedAt)}</div>
         <figure className="story-hero">
           <Image
-            src={article.heroImage?.url ?? '/images/giro-alvinegro-cover.svg'}
-            alt={article.heroImage?.alt ?? 'Ilustração editorial do Giro Alvinegro'}
+            src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/opengraph-image`}
+            alt={article.heroImage?.alt ?? `Arte editorial original para ${article.title}`}
             width={article.heroImage?.width ?? 1600}
-            height={article.heroImage?.height ?? 900}
+            height={article.heroImage?.height ?? 840}
             priority
             sizes="(max-width: 900px) 100vw, 850px"
           />
-          {article.heroImage?.alt.startsWith('Ilustração') && <figcaption>Ilustração editorial do Giro Alvinegro</figcaption>}
+          {!article.heroImage ? <figcaption>Arte editorial original do Giro Alvinegro para esta reportagem.</figcaption> : article.heroImage.alt.startsWith('Ilustração') && <figcaption>Ilustração editorial do Giro Alvinegro</figcaption>}
         </figure>
         {slug === 'corinthians-vence-remo-garante-vaga-sul-americana-2026' && <>
           <section className="match-scorecard" aria-label="Placar final: Remo zero, Corinthians três">
