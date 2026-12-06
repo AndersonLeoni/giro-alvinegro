@@ -6,9 +6,9 @@ import type { FormEvent } from 'react';
 type AdminUser = { id: string; email: string; displayName: string; roles: string[]; permissions: string[] };
 type Article = { id: string; slug: string; title: string; subtitle: string | null; summary: string | null; content: string; status: string; version: number; createdAt: string; publishedAt: string | null; scheduledAt: string | null; category?: { name: string; slug: string }; versions?: Array<{ version: number; changeReason: string; createdAt: string }> };
 type RawItem = { id: string; title: string; contentExcerpt: string | null; sourceUrl: string; status: string; fetchedAt: string; source: { id: string; name: string } };
-type Cluster = { id: string; subject: string; topicKey: string | null; lastUpdatedAt: string; _count: { rawArticles: number; claims: number } };
+type Cluster = { id: string; subject: string; topicKey: string | null; lastUpdatedAt: string; independentSourceCount: number; _count: { rawArticles: number; claims: number } };
 type Source = { id: string; name: string; slug: string; baseUrl: string; type: string; isActive: boolean; fetchIntervalMinutes: number; lastFetchedAt: string | null; version: number };
-type Envelope<T> = { data: T; error?: { message?: string } };
+type Envelope<T> = { data: T; error?: { code?: string; message?: string; requestId?: string; details?: unknown } | string };
 type View = 'overview' | 'articles' | 'clusters' | 'ingestion' | 'sources';
 type ArticleForm = Omit<Pick<Article, 'title' | 'subtitle' | 'summary' | 'content'>, 'subtitle' | 'summary'> & { subtitle: string; summary: string; correctionReason: string };
 
@@ -19,8 +19,11 @@ async function adminRequest<T>(path: string, init?: RequestInit): Promise<{ payl
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const response = await fetch(`/api/admin/${path}`, { ...init, credentials: 'same-origin', cache: 'no-store', headers });
-  const payload = await response.json().catch(() => ({})) as Envelope<T>;
-  if (!response.ok) throw new Error(payload.error?.message ?? `A solicitação falhou (${response.status}).`);
+  const payload = await response.json().catch(() => ({})) as Envelope<T> & { message?: string };
+  if (!response.ok) {
+    const message = typeof payload.error === 'object' ? payload.error?.message : payload.error;
+    throw new Error(message ?? payload.message ?? `A solicitação falhou (${response.status}).`);
+  }
   return { payload, etag: response.headers.get('ETag') };
 }
 
@@ -272,7 +275,10 @@ export function AdminDesk() {
 
         {view === 'clusters' && <section className="admin-workspace">
           <div className="admin-section-title"><div><p className="eyebrow">INTELLIGENCE ENGINE</p><h2>Pautas abertas</h2></div><span className="admin-count">{clusters.length} pautas</span></div>
-          {clusters.length === 0 ? <EmptyPanel title="Nenhuma pauta aberta" text="Quando as fontes trouxerem assuntos novos, eles aparecerão aqui para revisão." /> : <div className="admin-card-list">{clusters.map((cluster) => <article className="admin-list-card" key={cluster.id}><div><span className="admin-overline">{cluster.topicKey ?? 'PAUTA'} · {cluster._count.rawArticles} itens · {cluster._count.claims} alegações</span><h3>{cluster.subject}</h3><small>Atualizada em {formatDate(cluster.lastUpdatedAt)}</small></div>{has('articles:write') && <button className="admin-outline-button" onClick={() => void generateDraft(cluster)} disabled={busy}>{busy ? 'Gerando…' : 'Gerar rascunho ↗'}</button>}</article>)}</div>}
+          {clusters.length === 0 ? <EmptyPanel title="Nenhuma pauta aberta" text="Quando as fontes trouxerem assuntos novos, eles aparecerão aqui para revisão." /> : <div className="admin-card-list">{clusters.map((cluster) => {
+            const hasEnoughSources = cluster.independentSourceCount >= 2;
+            return <article className="admin-list-card" key={cluster.id}><div><span className="admin-overline">{cluster.topicKey ?? 'PAUTA'} · {cluster._count.rawArticles} itens · {cluster._count.claims} alegações · {cluster.independentSourceCount} fontes independentes</span><h3>{cluster.subject}</h3><small>Atualizada em {formatDate(cluster.lastUpdatedAt)}</small>{!hasEnoughSources && <p className="admin-gate-note">O rascunho exige 2 fontes independentes. Esta pauta tem {cluster.independentSourceCount}; colete e processe outra fonte para continuar.</p>}</div>{has('articles:write') && <button className="admin-outline-button" onClick={() => void generateDraft(cluster)} disabled={busy || !hasEnoughSources}>{busy ? 'Gerando…' : hasEnoughSources ? 'Gerar rascunho ↗' : 'Aguardando outra fonte'}</button>}</article>;
+          })}</div>}
         </section>}
 
         {view === 'ingestion' && <section className="admin-workspace">

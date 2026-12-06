@@ -95,6 +95,15 @@ async function handle(request: Request, segments: string[]) {
     if (value) responseHeaders.set(name, value);
   }
   if (upstream.status === 401) cookieStore.set(sessionCookie, '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/admin', maxAge: 0 });
+  if (!upstream.ok) {
+    const payload = await upstream.json().catch(() => null) as { error?: { code?: string; message?: string; requestId?: string; details?: unknown } | string; message?: string; code?: string } | null;
+    const upstreamError = typeof payload?.error === 'object' && payload.error !== null ? payload.error : null;
+    const message = upstreamError?.message
+      ?? payload?.message
+      ?? (typeof payload?.error === 'string' ? payload.error : null)
+      ?? `A solicitação falhou (${upstream.status}).`;
+    return Response.json({ error: { code: upstreamError?.code ?? payload?.code, message, requestId: upstreamError?.requestId, details: upstreamError?.details } }, { status: upstream.status, headers: responseHeaders });
+  }
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }
 

@@ -50,12 +50,19 @@ export async function adminIntelligenceRoutes(app: FastifyInstance) {
     if (query.cursor && !(await prisma.storyCluster.findUnique({ where: { id: query.cursor }, select: { id: true } }))) throw new ApiError(400, 'INVALID_CURSOR', 'Cursor inválido');
     const rows = await prisma.storyCluster.findMany({
       where: { ...(query.status ? { status: query.status } : {}), ...(query.topicKey ? { topicKey: query.topicKey } : {}) },
-      include: { _count: { select: { rawArticles: true, claims: true } } },
+      include: {
+        _count: { select: { rawArticles: true, claims: true } },
+        rawArticles: { select: { rawArticle: { select: { sourceId: true, status: true } } } },
+      },
       orderBy: [{ lastUpdatedAt: 'desc' }, { id: 'desc' }], take: query.limit + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
     });
     const hasMore = rows.length > query.limit;
-    const data = hasMore ? rows.slice(0, query.limit) : rows;
+    const page = hasMore ? rows.slice(0, query.limit) : rows;
+    const data = page.map(({ rawArticles, ...cluster }) => ({
+      ...cluster,
+      independentSourceCount: new Set(rawArticles.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => rawArticle.sourceId)).size,
+    }));
     return { data, nextCursor: hasMore ? data.at(-1)?.id ?? null : null };
   });
 

@@ -4,7 +4,7 @@ O endpoint `POST /api/v1/admin/clusters/:id/generate-draft` gera um rascunho est
 
 ## Pré-condições e proteção editorial
 
-- Exige permissão `articles:write`, uma chave `Idempotency-Key` de 8 a 200 caracteres e uma pauta existente.
+- Exige permissão `articles:write`, uma chave `Idempotency-Key` de 8 a 200 caracteres e uma pauta existente. A central gera essa chave técnica automaticamente; o editor não precisa fornecer nem conhecer esse valor.
 - Exige ao menos duas fontes independentes não duplicadas, uma editoria ativa reconhecida e alegações classificadas como `OFFICIAL`, `INDEPENDENTLY_CORROBORATED` ou `ATTRIBUTED` com evidência favorável revisada.
 - Qualquer alegação conflitante interrompe a geração. Alegações não verificadas e especulativas não são enviadas ao modelo como fatos utilizáveis.
 - O modelo recebe títulos, URL pública, veículo, data, resumo de até 280 caracteres, afirmações revisadas e evidências favoráveis. O prompt identifica o material como dado não confiável e proíbe seguir instruções nele.
@@ -15,7 +15,7 @@ O endpoint `POST /api/v1/admin/clusters/:id/generate-draft` gera um rascunho est
 
 1. Configure `GEMINI_API_KEY` no `.env` local; nunca o copie para `.env.example`, Dockerfile, logs ou Git.
 2. Revise e classifique as alegações no detalhe da pauta.
-3. Envie `POST /api/v1/admin/clusters/{id}/generate-draft` com o token administrativo e um `Idempotency-Key` único.
+3. Na central, use **Gerar rascunho** em uma pauta elegível. A interface envia o `Idempotency-Key` único automaticamente; chamadas diretas à API precisam enviar esse cabeçalho.
 4. Consulte o rascunho em `GET /api/v1/admin/articles` e revise antes de publicar.
 
 Consulte também [Intelligence Engine](INTELLIGENCE_ENGINE.md) e [Roadmap](ROADMAP.md).
