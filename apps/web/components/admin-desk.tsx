@@ -203,8 +203,23 @@ export function AdminDesk() {
   async function fetchSource(source: Source) {
     setBusy(true); setError(''); setNotice('');
     try {
-      const { payload } = await adminRequest<{ recordsFound: number; status: string }>(`sources/${source.id}/fetch`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:fetch:${source.id}:${crypto.randomUUID()}` } });
-      setNotice(`Coleta concluída para ${source.name}: ${payload.data.recordsFound} itens encontrados.`); await refresh();
+      const { payload } = await adminRequest<{ found: number; status: string }>(`sources/${source.id}/fetch`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:fetch:${source.id}:${crypto.randomUUID()}` } });
+      setNotice(`Coleta concluída para ${source.name}: ${payload.data.found} itens encontrados.`); await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function setSourceActive(source: Source) {
+    if (source.type !== 'RSS') return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await adminRequest<Source>(`sources/${source.id}`, {
+        method: 'PATCH',
+        headers: { 'If-Match': `\"${source.version}\"` },
+        body: JSON.stringify({ isActive: !source.isActive }),
+      });
+      setNotice(`${source.name} ${source.isActive ? 'pausada' : 'ativada'} com registro de auditoria.`);
+      await refresh();
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
@@ -363,7 +378,7 @@ export function AdminDesk() {
 
         {view === 'sources' && <section className="admin-workspace">
           <div className="admin-section-title"><div><p className="eyebrow">MONITORAMENTO</p><h2>Fontes cadastradas</h2></div><span className="admin-count">{sources.length} fontes</span></div>
-          {sources.length === 0 ? <EmptyPanel title="Nenhuma fonte cadastrada" text="Cadastre um feed RSS permitido para iniciar o monitoramento." /> : <div className="admin-card-list">{sources.map((source) => <article className="admin-list-card" key={source.id}><div><span className="admin-overline">{source.type} · {source.isActive ? 'ATIVA' : 'PAUSADA'}</span><h3>{source.name}</h3><p><a href={source.baseUrl} target="_blank" rel="noreferrer">{source.baseUrl} ↗</a></p><small>Intervalo: {source.fetchIntervalMinutes} min · Última coleta: {formatDate(source.lastFetchedAt)}</small></div>{source.isActive && has('sources:fetch') && <button className="admin-outline-button" onClick={() => void fetchSource(source)} disabled={busy}>{busy ? 'Coletando…' : 'Coletar agora'}</button>}</article>)}</div>}
+          {sources.length === 0 ? <EmptyPanel title="Nenhuma fonte cadastrada" text="Cadastre um feed RSS permitido para iniciar o monitoramento." /> : <div className="admin-card-list">{sources.map((source) => <article className="admin-list-card" key={source.id}><div><span className="admin-overline">{source.type} · {source.isActive ? 'ATIVA' : 'PAUSADA'}</span><h3>{source.name}</h3><p><a href={source.baseUrl} target="_blank" rel="noreferrer">{source.baseUrl} ↗</a></p><small>Intervalo: {source.fetchIntervalMinutes} min · Última coleta: {formatDate(source.lastFetchedAt)}</small></div><div className="admin-card-actions">{source.type === 'RSS' && has('sources:write') && <button className="admin-outline-button" onClick={() => void setSourceActive(source)} disabled={busy}>{source.isActive ? 'Pausar fonte' : 'Ativar fonte'}</button>}{source.isActive && has('sources:fetch') && <button className="admin-outline-button" onClick={() => void fetchSource(source)} disabled={busy}>{busy ? 'Coletando…' : 'Coletar agora'}</button>}</div></article>)}</div>}
         </section>}
       </div>
     </main>

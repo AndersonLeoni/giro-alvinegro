@@ -10,12 +10,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const article = await getPublishedArticle(slug);
   if (!article) return { title: 'Matéria não encontrada | Giro Alvinegro' };
-  const imageUrl = article.heroImage?.url ?? '/images/giro-alvinegro-cover.svg';
-  const absoluteImage = new URL(imageUrl, siteUrl).toString();
+  const absoluteImage = new URL(`/noticia/${encodeURIComponent(article.slug)}/opengraph-image`, siteUrl).toString();
   return {
     title: `${article.title} | Giro Alvinegro`,
     description: article.summary ?? article.subtitle ?? 'Notícias do Corinthians com contexto e fontes consultadas.',
-    openGraph: { type: 'article', title: article.title, description: article.summary ?? article.subtitle ?? undefined, publishedTime: article.publishedAt ?? undefined, images: [{ url: absoluteImage, width: article.heroImage?.width ?? 1600, height: article.heroImage?.height ?? 900, alt: article.heroImage?.alt ?? article.title }] },
+    openGraph: { type: 'article', title: article.title, description: article.summary ?? article.subtitle ?? undefined, publishedTime: article.publishedAt ?? undefined, images: [{ url: absoluteImage, width: 1200, height: 630, alt: `${article.title} · Giro Alvinegro` }] },
     twitter: { card: 'summary_large_image', title: article.title, images: [absoluteImage] },
   };
 }

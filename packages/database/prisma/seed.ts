@@ -18,6 +18,8 @@ const sources = [
   { slug: 'uol-esporte', name: 'UOL Esporte', baseUrl: 'https://www.uol.com.br/esporte/futebol/times/corinthians/', type: 'WEBSITE' as const },
   { slug: 'gazeta-corinthians-rss', name: 'Gazeta Esportiva · Corinthians (RSS)', baseUrl: 'https://www.gazetaesportiva.com/times/corinthians/feed/', type: 'RSS' as const },
   { slug: 'central-do-timao-rss', name: 'Central do Timão (RSS)', baseUrl: 'https://centraldotimao.com.br/feed/', type: 'RSS' as const },
+  { slug: 'ge-corinthians-rss', name: 'GE · Corinthians (RSS)', baseUrl: 'https://globoesporte.globo.com/ESP/Noticia/Rss/0,,AS0-4402,00.xml', type: 'RSS' as const },
+  { slug: 'uol-corinthians-rss', name: 'UOL Esporte · Corinthians (RSS)', baseUrl: 'https://rss.esporte.uol.com.br/futebol/clubes/corinthians.xml', type: 'RSS' as const },
   { slug: 'espn-brasil', name: 'ESPN Brasil', baseUrl: 'https://www.espn.com.br/futebol/time/_/id/874/corinthians', type: 'WEBSITE' as const },
   { slug: 'lance', name: 'Lance!', baseUrl: 'https://www.lance.com.br/corinthians/', type: 'WEBSITE' as const },
   { slug: 'cnn-brasil', name: 'CNN Brasil', baseUrl: 'https://www.cnnbrasil.com.br', type: 'WEBSITE' as const },
@@ -46,6 +48,13 @@ const roles = [
   { name: 'analyst', description: 'Consulta de fontes, matérias, itens e workflows.', permissions: ['sources:read', 'articles:read', 'raw-articles:read', 'clusters:read', 'workflows:read'] },
 ];
 
+const rssTrustWeights: Record<string, number> = {
+  'gazeta-corinthians-rss': 85,
+  'central-do-timao-rss': 75,
+  'ge-corinthians-rss': 85,
+  'uol-corinthians-rss': 85,
+};
+
 try {
   for (const category of categories) {
     await prisma.category.upsert({
@@ -58,8 +67,8 @@ try {
   for (const source of sources) {
     await prisma.source.upsert({
       where: { slug: source.slug },
-      update: { name: source.name, ...(source.type === 'RSS' ? { baseUrl: source.baseUrl, trustWeight: source.slug === 'gazeta-corinthians-rss' ? 85 : 75 } : {}) },
-      create: { ...source, isActive: false, fetchIntervalMinutes: 5, trustWeight: source.type === 'RSS' ? (source.slug === 'gazeta-corinthians-rss' ? 85 : 75) : 50 },
+      update: { name: source.name, ...(source.type === 'RSS' ? { baseUrl: source.baseUrl, trustWeight: rssTrustWeights[source.slug] ?? 50 } : {}) },
+      create: { ...source, isActive: false, fetchIntervalMinutes: 5, trustWeight: source.type === 'RSS' ? rssTrustWeights[source.slug] ?? 50 : 50 },
     });
   }
 
