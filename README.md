@@ -6,7 +6,7 @@ Portal independente de notícias do Sport Club Corinthians Paulista, planejado p
 
 ## Estado do projeto
 
-As Fases 0–6 estão concluídas e as Fases 7–8 estão em implementação. O portal tem uma central editorial em `http://localhost:3000/admin`; a API coleta RSS/Atom de fontes ativadas, deduplica itens, agrupa pautas e guarda evidências para revisão. O WF01 de monitoramento/coleta está versionado e publicado no n8n local, com execução validada e credencial mantida no cofre do n8n. No ambiente local, `INGESTION_SCHEDULER=n8n` deixa o n8n responsável pelo agendamento e evita coleta duplicada pela API. As alegações começam como não verificadas e a publicação exige os gates editoriais. Serviços em `localhost` são locais e não estão publicados na internet.
+As Fases 0–6 estão concluídas e as Fases 7–8 estão em implementação. O portal tem uma central editorial em `http://localhost:3000/admin`; nela, matérias elegíveis podem ser publicadas ou agendadas, com revalidação dos critérios no horário escolhido. A API coleta RSS/Atom de fontes ativadas, deduplica itens, agrupa pautas e guarda evidências para revisão. O WF01 de monitoramento/coleta está versionado e publicado no n8n local, com execução validada e credencial mantida no cofre do n8n. No ambiente local, `INGESTION_SCHEDULER=n8n` deixa o n8n responsável pelo agendamento das coletas e evita duplicidade pela API. As alegações começam como não verificadas e a publicação exige os gates editoriais. Serviços em `localhost` são locais e não estão publicados na internet.
 
 ## Documentos
 

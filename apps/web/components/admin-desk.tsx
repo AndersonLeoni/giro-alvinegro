@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 
 type AdminUser = { id: string; email: string; displayName: string; roles: string[]; permissions: string[] };
-type Article = { id: string; slug: string; title: string; subtitle: string | null; summary: string | null; content: string; status: string; version: number; createdAt: string; publishedAt: string | null; category?: { name: string; slug: string }; versions?: Array<{ version: number; changeReason: string; createdAt: string }> };
+type Article = { id: string; slug: string; title: string; subtitle: string | null; summary: string | null; content: string; status: string; version: number; createdAt: string; publishedAt: string | null; scheduledAt: string | null; category?: { name: string; slug: string }; versions?: Array<{ version: number; changeReason: string; createdAt: string }> };
 type RawItem = { id: string; title: string; contentExcerpt: string | null; sourceUrl: string; status: string; fetchedAt: string; source: { id: string; name: string } };
 type Cluster = { id: string; subject: string; topicKey: string | null; lastUpdatedAt: string; _count: { rawArticles: number; claims: number } };
 type Source = { id: string; name: string; slug: string; baseUrl: string; type: string; isActive: boolean; fetchIntervalMinutes: number; lastFetchedAt: string | null; version: number };
@@ -45,6 +45,7 @@ export function AdminDesk() {
   const [sources, setSources] = useState<Source[]>([]);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [articleEtag, setArticleEtag] = useState<string | null>(null);
+  const [scheduledAtLocal, setScheduledAtLocal] = useState('');
   const [form, setForm] = useState<ArticleForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -108,6 +109,9 @@ export function AdminDesk() {
       const { payload, etag } = await adminRequest<Article>(`articles/${article.id}`);
       setSelectedArticle(payload.data);
       setArticleEtag(etag);
+      const defaultSchedule = new Date(Date.now() + 60 * 60 * 1000);
+      defaultSchedule.setMinutes(defaultSchedule.getMinutes() - defaultSchedule.getTimezoneOffset());
+      setScheduledAtLocal(defaultSchedule.toISOString().slice(0, 16));
       setForm({ title: payload.data.title, subtitle: payload.data.subtitle ?? '', summary: payload.data.summary ?? '', content: payload.data.content, correctionReason: '' });
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
@@ -135,6 +139,30 @@ export function AdminDesk() {
     try {
       await adminRequest(`articles/${selectedArticle.id}/publish`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:publish:${selectedArticle.id}:${crypto.randomUUID()}` } });
       setNotice('Matéria publicada.'); setSelectedArticle(null); setForm(null); await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function scheduleArticle() {
+    if (!selectedArticle || !articleEtag || !scheduledAtLocal) return;
+    const scheduledAt = new Date(scheduledAtLocal);
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+      setError('Escolha um horário futuro para agendar a matéria.');
+      return;
+    }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await adminRequest(`articles/${selectedArticle.id}/schedule`, {
+        method: 'POST',
+        headers: {
+          'If-Match': articleEtag,
+          'Idempotency-Key': `admin-ui:schedule:${selectedArticle.id}:${crypto.randomUUID()}`,
+        },
+        body: JSON.stringify({ scheduledAt: scheduledAt.toISOString() }),
+      });
+      setNotice(`Publicação agendada para ${formatDate(scheduledAt.toISOString())}. O sistema revalidará os critérios editoriais no horário marcado.`);
+      setSelectedArticle(null); setForm(null); setArticleEtag(null);
+      await refresh();
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
@@ -236,7 +264,7 @@ export function AdminDesk() {
               <label>Texto da matéria<textarea className="admin-content-field" rows={12} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} disabled={!['DRAFT', 'PUBLISHED'].includes(selectedArticle.status)} /></label>
               {selectedArticle.status === 'PUBLISHED' && <label>Motivo da correção<input required minLength={10} maxLength={1000} value={form.correctionReason} onChange={(event) => setForm({ ...form, correctionReason: event.target.value })} placeholder="Explique a correção feita" /></label>}
               {selectedArticle.versions && <details className="admin-history"><summary>Histórico de versões ({selectedArticle.versions.length})</summary>{selectedArticle.versions.map((version) => <p key={version.version}><b>v{version.version}</b> · {version.changeReason} · {formatDate(version.createdAt)}</p>)}</details>}
-              <div className="admin-editor-actions">{['DRAFT', 'PUBLISHED'].includes(selectedArticle.status) && <button className="admin-primary-button" disabled={busy || !articleEtag}>{busy ? 'Salvando…' : selectedArticle.status === 'PUBLISHED' ? 'Salvar correção' : 'Salvar rascunho'}</button>}{selectedArticle.status === 'QUEUED' && has('articles:publish') && <button type="button" className="admin-primary-button" onClick={() => void publishArticle()} disabled={busy}>{busy ? 'Validando…' : 'Publicar matéria'}</button>}</div>
+              <div className="admin-editor-actions">{['DRAFT', 'PUBLISHED'].includes(selectedArticle.status) && <button className="admin-primary-button" disabled={busy || !articleEtag}>{busy ? 'Salvando…' : selectedArticle.status === 'PUBLISHED' ? 'Salvar correção' : 'Salvar rascunho'}</button>}{selectedArticle.status === 'QUEUED' && has('articles:publish') && <div className="admin-schedule-panel"><label htmlFor="article-schedule">Agendar publicação</label><input id="article-schedule" type="datetime-local" required value={scheduledAtLocal} onChange={(event) => setScheduledAtLocal(event.target.value)} disabled={busy} /><small>Horário local deste dispositivo. Nota editorial e fontes independentes serão revalidadas no momento da publicação.</small><div className="admin-schedule-actions"><button type="button" className="admin-outline-button" onClick={() => void scheduleArticle()} disabled={busy || !articleEtag || !scheduledAtLocal}>{busy ? 'Agendando…' : 'Agendar matéria'}</button><button type="button" className="admin-primary-button" onClick={() => void publishArticle()} disabled={busy}>{busy ? 'Validando…' : 'Publicar agora'}</button></div></div>}</div>
               {selectedArticle.status === 'QUEUED' && <p className="admin-gate-note">A API confere a nota editorial mínima e a independência das fontes no momento da publicação.</p>}
             </form>}
           </div>
@@ -263,7 +291,7 @@ export function AdminDesk() {
 
 function ArticleTable({ articles, onSelect, selectedId }: { articles: Article[]; onSelect: (article: Article) => void; selectedId?: string }) {
   if (!articles.length) return <EmptyPanel title="Nenhuma matéria nesta lista" text="Rascunhos gerados e matérias em revisão aparecerão aqui." />;
-  return <div className="admin-article-list">{articles.map((article) => <button key={article.id} className={`admin-article-row ${selectedId === article.id ? 'selected' : ''}`} onClick={() => onSelect(article)}><span className={`admin-status status-${article.status.toLowerCase()}`}>{statusLabels[article.status] ?? article.status}</span><strong>{article.title}</strong><span>{article.category?.name ?? 'Sem editoria'} · {formatDate(article.publishedAt ?? article.createdAt)}</span><i aria-hidden="true">↗</i></button>)}</div>;
+  return <div className="admin-article-list">{articles.map((article) => <button key={article.id} className={`admin-article-row ${selectedId === article.id ? 'selected' : ''}`} onClick={() => onSelect(article)}><span className={`admin-status status-${article.status.toLowerCase()}`}>{statusLabels[article.status] ?? article.status}</span><strong>{article.title}</strong><span>{article.category?.name ?? 'Sem editoria'} · {formatDate(article.publishedAt ?? article.scheduledAt ?? article.createdAt)}</span><i aria-hidden="true">↗</i></button>)}</div>;
 }
 
 function EmptyPanel({ title, text }: { title: string; text: string }) {
