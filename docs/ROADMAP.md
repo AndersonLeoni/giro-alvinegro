@@ -17,8 +17,8 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 10 | Newsletter | Consentimento, double opt-in, envio e descadastro | Não iniciada |
 | 11 | SEO e analytics | Metadados, sitemaps, dados estruturados e integrações configuradas | Não iniciada |
 | 12 | Dashboard | Operação editorial, fontes, execuções, compartilhamento e métricas | Não iniciada |
-| 13 | Validação | Testes unitários, integração, E2E, carga, segurança e recuperação | Não iniciada |
-| 14 | Implantação | Domínio, HTTPS, backups, monitoração e deploy documentado | Não iniciada |
+| 13 | Validação | Testes unitários, integração, E2E, carga, segurança e recuperação | Parcial; build web e imagem de produção aprovados, health checks local e smoke test de home/notícias/API aprovados; ainda sem suíte automatizada nem restauração de backup validada |
+| 14 | Implantação | Domínio, HTTPS, backups, monitoração e deploy documentado | Configuração Docker de produção, proxy Caddy/TLS e procedimento documentados; aguarda domínio, VPS, segredos de produção, backup testado e execução do deploy |
 
 ## Dependências transversais
 

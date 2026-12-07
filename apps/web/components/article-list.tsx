@@ -11,10 +11,11 @@ export function ArticleList({ articles }: { articles: PublishedArticle[] }) {
           <Link className="article-card-link" href={`/noticia/${article.slug}`}>
             <div className="article-card-image">
               <Image
-                src={article.heroImage?.url ?? '/images/giro-alvinegro-cover.svg'}
-                alt={article.heroImage?.alt ?? 'Ilustração editorial do Giro Alvinegro'}
+                src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/opengraph-image`}
+                alt={article.heroImage?.alt ?? `Arte editorial para ${article.title}`}
                 fill
                 sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 900px"
+                unoptimized={Boolean(article.heroImage?.url && !article.heroImage.url.startsWith('/'))}
               />
               <span className="article-image-label">{article.category.name}</span>
             </div>
