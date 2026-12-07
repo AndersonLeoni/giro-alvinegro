@@ -26,6 +26,9 @@ N8N_ENCRYPTION_KEY=CHAVE_BASE64_ALEATORIA_DE_32_BYTES
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.8-flash
 INGESTION_SCHEDULER=api
+RESEND_API_KEY=
+NEWSLETTER_FROM_EMAIL=Giro Alvinegro <noticias@seudominio.com.br>
+SITE_PUBLIC_URL=https://seudominio.com.br
 ```
 
 Gere segredos novos no próprio servidor; não reutilize senhas locais, tokens compartilhados em conversas ou valores deste exemplo. A chave Gemini pode ficar vazia até ser adicionada em canal seguro. Para gerar os segredos, use `openssl rand -hex 64` para `JWT_SECRET`, `openssl rand -hex 32` para senhas e `openssl rand -base64 32` para `N8N_ENCRYPTION_KEY`.
@@ -45,6 +48,12 @@ docker compose --env-file .env.production -f docker-compose.production.yml exec 
 
 5. Acesse `https://seudominio.com.br` e `https://n8n.seudominio.com.br`. Faça login no n8n, configure a credencial de API e só então importe/ative WF01 se a operação for migrada de `INGESTION_SCHEDULER=api` para `n8n`. Não deixe os dois agendadores ativos para a mesma coleta.
 
+## Newsletter e automações
+
+Para habilitar a newsletter, configure `RESEND_API_KEY` fora do Git, valide o domínio/remetente no Resend e publique os registros SPF, DKIM e DMARC indicados pelo provedor. `NEWSLETTER_FROM_EMAIL` deve usar esse remetente e `SITE_PUBLIC_URL` deve ser a URL HTTPS final. Defina também um canal editorial válido de contato na política de privacidade antes de divulgar o cadastro. Reinicie a API e faça primeiro um teste de confirmação/descadastro controlado. Importe WF10 somente se o disparo agendado for operar pelo n8n; o código também pode agendar pelo backend, então mantenha apenas um agendador ativo.
+
+Importe WF13 e conecte-o como fluxo de erro no n8n depois de configurar uma credencial com `workflows:write`. Os arquivos em `infrastructure/n8n/workflows` não incluem segredos. Configure Search Console/Analytics somente após o site HTTPS estar acessível e a propriedade verificada.
+
 ## Atualizações e recuperação
 
 Atualização: faça backup, atualize o checkout para uma versão revisada e rode `docker compose --env-file .env.production -f docker-compose.production.yml up -d --build`. A API aplica migrations pendentes antes de iniciar. Para verificar a saúde, use `docker compose ... ps` e `curl -fsS https://seudominio.com.br/api/health`.
@@ -53,4 +62,4 @@ Antes de qualquer lançamento, configure backups criptografados e externos para 
 
 ## O que ainda depende do operador
 
-Este procedimento prepara o deploy, mas não cria DNS, compra domínio, provisiona VPS, configura e-mail, analytics, Search Console ou permissões de imagem. A newsletter e seus fluxos de consentimento não podem ser ativados antes da escolha de provedor de e-mail e configuração SPF/DKIM/DMARC. O site não está publicado até o procedimento ser executado e validado no domínio real.
+Este procedimento prepara o deploy, mas não cria DNS, compra domínio, provisiona VPS, configura e-mail, analytics, Search Console ou permissões de imagem. A newsletter e seus fluxos de consentimento não podem ser ativados antes da chave Resend, remetente verificado, configuração SPF/DKIM/DMARC e canal de contato editorial. O site não está publicado até o procedimento ser executado e validado no domínio real. Conteúdo de pauta não é publicado em massa: somente reportagens que passem pelos gates editoriais podem compor o site.

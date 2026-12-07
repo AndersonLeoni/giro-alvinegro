@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { formatPublishedDate, getPublishedArticle } from '../../../lib/articles';
+import { ShareTools } from '../../../components/share-tools';
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const copinhaSlug = 'corinthians-cai-nos-penaltis-diante-do-fluminense-e-se-despede-da-copinha-feminina-ece7fcc0';
@@ -14,8 +15,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!article) return { title: 'Matéria não encontrada | Giro Alvinegro' };
   const absoluteImage = new URL(`/noticia/${encodeURIComponent(article.slug)}/opengraph-image`, siteUrl).toString();
   return {
-    title: `${article.title} | Giro Alvinegro`,
-    description: article.summary ?? article.subtitle ?? 'Notícias do Corinthians com contexto e fontes consultadas.',
+    title: article.seoTitle ?? `${article.title} | Giro Alvinegro`,
+    description: article.seoDescription ?? article.summary ?? article.subtitle ?? 'Notícias do Corinthians com contexto e fontes consultadas.',
+    keywords: article.seoKeywords,
+    alternates: { canonical: `/noticia/${encodeURIComponent(article.slug)}` },
     openGraph: { type: 'article', title: article.title, description: article.summary ?? article.subtitle ?? undefined, publishedTime: article.publishedAt ?? undefined, images: [{ url: absoluteImage, width: 1200, height: 630, alt: `${article.title} · Giro Alvinegro` }] },
     twitter: { card: 'summary_large_image', title: article.title, images: [absoluteImage] },
   };
@@ -26,9 +29,39 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const article = await getPublishedArticle(slug);
   if (!article) notFound();
 
+  const articleUrl = new URL(`/noticia/${encodeURIComponent(article.slug)}`, siteUrl).toString();
+  const imageUrl = new URL(`/noticia/${encodeURIComponent(article.slug)}/opengraph-image`, siteUrl).toString();
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'NewsArticle',
+      headline: article.title,
+      description: article.summary ?? article.subtitle,
+      datePublished: article.publishedAt,
+      dateModified: article.updatedAt,
+      mainEntityOfPage: articleUrl,
+      image: [imageUrl],
+      author: { '@type': 'Organization', name: 'Giro Alvinegro' },
+      publisher: { '@type': 'Organization', name: 'Giro Alvinegro', url: siteUrl, logo: { '@type': 'ImageObject', url: `${siteUrl}/images/giro-alvinegro-cover.svg` } },
+      articleSection: article.category.name,
+      isAccessibleForFree: true,
+      inLanguage: 'pt-BR',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: article.category.name, item: `${siteUrl}/categoria/${article.category.slug}` },
+        { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
+      ],
+    },
+  ];
+
   return (
     <main className="inner-page" id="conteudo">
       <article className="site-container story-page">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replaceAll('<', '\\u003c') }} />
         <Link className="back-link" href="/noticias"><span aria-hidden="true">←</span> Últimas notícias</Link>
         <p className="eyebrow story-eyebrow"><span className="red-dot" /> {article.category.name} · GIRO ALVINEGRO</p>
         <h1>{article.title}</h1>
@@ -93,6 +126,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             return heading ? <h2 key={index}>{heading[1]}</h2> : <p key={index}>{block.replace(/\*\*(.*?)\*\*/g, '$1')}</p>;
           })}
         </div>
+        <ShareTools slug={article.slug} title={article.title} />
         <aside className="story-sources">
           <h2>Fontes consultadas</h2>
           <ul>{article.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.name} ↗</a></li>)}</ul>

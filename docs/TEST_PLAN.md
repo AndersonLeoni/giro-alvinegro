@@ -24,3 +24,12 @@ Este documento define o que será verificado nas fases de implementação; não 
 8. Integrações externas têm testes com mocks e verificação manual controlada antes de ativar.
 
 Dados de fixture devem ser claramente fictícios e nunca alimentar páginas públicas de produção. Cada release registra comandos executados e resultados; nenhum status de teste é presumido.
+
+## Execução local em 7 de dezembro de 2026
+
+- `npm run test:unit`: aprovado, 4 testes.
+- `npm run db:validate`: aprovado.
+- `npm run build:api` e `npm run build:web`: aprovados.
+- Containers locais API, web, PostgreSQL e n8n: saudáveis após rebuild/recriação de API e web.
+- Smoke tests HTTP: API readiness, `/api/health`, `/noticias`, `/categoria/resultados`, `/sitemap.xml`, `/news-sitemap.xml`, `/robots.txt`, artigo publicado e arte OG/feed/story responderam `200`.
+- Integração/E2E automatizados, carga, auditoria de segurança e teste de restauração de backup continuam pendentes.

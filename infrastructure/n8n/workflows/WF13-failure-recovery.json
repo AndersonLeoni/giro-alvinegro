@@ -1,0 +1,123 @@
+{
+  "name": "WF13 · Recuperação e registro de falhas",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d645dbab-9cda-47b0-88f9-a726539694a1",
+      "name": "Falha de workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:4000/api/v1/admin/auth/login",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "6bec587d-483f-4598-907c-8e56a649f120",
+      "name": "Autenticar na API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:4000/api/v1/admin/workflow-executions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Autenticar na API').first().json.accessToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ 'n8n-error-' + $json.execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowKey: String($json.workflow.name ?? 'unknown').split(' ')[0].slice(0, 100), idempotencyKey: 'n8n-error-' + $json.execution.id, n8nExecutionId: String($json.execution.id), correlationId: String($json.execution.id), status: 'FAILED' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "d6d0eba7-81d9-4f0c-9f67-c656751d2bea",
+      "name": "Registrar falha sanitizada",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Falha de workflow": {
+      "main": [
+        [
+          {
+            "node": "Autenticar na API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Autenticar na API": {
+      "main": [
+        [
+          {
+            "node": "Registrar falha sanitizada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "1c9dd840-3727-41f2-8ea4-4dcb5b7645df",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

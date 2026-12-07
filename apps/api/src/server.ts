@@ -9,6 +9,8 @@ import { prisma } from '@giro-alvinegro/database';
 import { ApiError } from './lib/errors.js';
 import { environment } from './config.js';
 import { adminArticleRoutes } from './routes/admin-articles.js';
+import { adminDashboardRoutes } from './routes/admin-dashboard.js';
+import { adminNewsletterRoutes, newsletterRoutes } from './routes/newsletter.js';
 import { adminIngestionRoutes } from './routes/admin-ingestion.js';
 import { adminIntelligenceRoutes } from './routes/admin-intelligence.js';
 import { adminSourceRoutes } from './routes/admin-sources.js';
@@ -17,6 +19,7 @@ import { publicRoutes } from './routes/public.js';
 import { pollDueRssSources } from './services/rss-ingestion.js';
 import { processPendingRawArticles } from './services/intelligence-engine.js';
 import { publishDueArticles } from './services/scheduled-publishing.js';
+import { processNewsletterDeliveryBatch } from './services/daily-newsletter.js';
 
 const app = Fastify({
   bodyLimit: 1_048_576,
@@ -74,11 +77,14 @@ app.get('/health/ready', { schema: { hide: true } }, async (_request, reply) => 
 });
 
 await app.register(publicRoutes, { prefix: '/api/v1' });
+await app.register(newsletterRoutes, { prefix: '/api/v1' });
+await app.register(adminNewsletterRoutes, { prefix: '/api/v1' });
 await app.register(authRoutes, { prefix: '/api/v1' });
 await app.register(adminSourceRoutes, { prefix: '/api/v1' });
 await app.register(adminIngestionRoutes, { prefix: '/api/v1' });
 await app.register(adminIntelligenceRoutes, { prefix: '/api/v1' });
 await app.register(adminArticleRoutes, { prefix: '/api/v1' });
+await app.register(adminDashboardRoutes, { prefix: '/api/v1' });
 
 let ingestionTimer: ReturnType<typeof setInterval> | undefined;
 if (environment.INGESTION_SCHEDULER === 'api') {
@@ -97,6 +103,15 @@ const scheduledPublishingTimer = setInterval(() => {
   }).catch((error: unknown) => app.log.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao processar publicações agendadas'));
 }, 15_000);
 scheduledPublishingTimer.unref();
+
+if (environment.RESEND_API_KEY && environment.NEWSLETTER_FROM_EMAIL) {
+  const newsletterTimer = setInterval(() => {
+    void processNewsletterDeliveryBatch(10).then((result) => {
+      if (result.processed || result.failed) app.log.info(result, 'Lote de newsletter processado');
+    }).catch((error: unknown) => app.log.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao processar newsletter'));
+  }, 60_000);
+  newsletterTimer.unref();
+}
 
 app.get('/api/docs/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 

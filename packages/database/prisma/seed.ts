@@ -39,6 +39,8 @@ const permissions = [
   { key: 'clusters:read', description: 'Consultar pautas, fontes e evidências.' },
   { key: 'claims:review', description: 'Classificar evidências após revisão editorial.' },
   { key: 'workflows:read', description: 'Consultar execuções de workflow.' },
+  { key: 'workflows:write', description: 'Registrar início e resultado de execuções de workflow.' },
+  { key: 'newsletter:manage', description: 'Consultar inscritos e iniciar edições de newsletter.' },
   { key: 'users:manage', description: 'Gerenciar contas administrativas.' },
 ];
 

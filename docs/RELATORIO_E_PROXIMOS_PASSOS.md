@@ -1,33 +1,44 @@
-# Relatório de estado e próximos passos
+# Relatório de estado e passos para publicação
 
 Data da verificação: 7 de dezembro de 2026.
 
-## Carregamento das notícias
+## Correção do carregamento e validações
 
-- O frontend consulta a API interna com timeout de 5 segundos, três tentativas para falhas transitórias e mensagens diagnósticas nos logs quando a API falha ou retorna dados inválidos.
-- O serviço web local foi recriado durante a validação; a falha observada deixou de se reproduzir.
-- Smoke test local: home `200`, `/noticias` `200`, API pronta com PostgreSQL e duas matérias recebidas pela lista pública.
-- Build de produção do Next.js e da imagem Docker finalizado sem erros.
+- A consulta às matérias públicas usa a API versionada com timeout de 5 segundos, até três tentativas para falhas temporárias, cache desativado e logs de resposta inválida/indisponibilidade.
+- Categorias consultam a API filtrando pelo slug; sitemap geral e sitemap de notícias usam a listagem paginada de matérias publicadas.
+- O código local passou por `npm run test:unit` (4/4), `npm run build:api` e `npm run build:web`.
+- O ambiente Docker estava saudável, mas com imagens anteriores às últimas rotas. O rebuild foi iniciado e os smoke tests devem ser repetidos após a conclusão, inclusive `/api/health`, `/noticias`, categoria, `/robots.txt`, `/sitemap.xml` e `/news-sitemap.xml`.
 
-## Conteúdo público e central editorial
+## Conteúdo e limite de publicação
 
-- O banco contém 2 matérias publicadas, visíveis no site.
-- Há 100 pautas abertas; elas são agrupamentos de cobertura/fontes, não cem reportagens prontas.
-- Verificação read-only da evidência: 4 pautas têm duas fontes independentes; 2 têm afirmações revisadas com evidência elegível. As duas pautas que satisfazem os requisitos já estão associadas a artigos.
-- Não foi feita publicação em lote. Pautas sem apuração, afirmações revisadas ou profundidade suficiente não podem virar reportagem pública sem contrariar os critérios editoriais. A interface deve transformar novas pautas aptas em rascunhos para revisão; os gates continuam controlando a publicação.
-- Os cards da listagem agora usam a arte original individual da matéria quando não existe mídia própria licenciada, em vez da capa genérica do portal.
+- A última leitura do banco registrou 2 matérias publicadas e 100 pautas abertas. Pautas são oportunidades de apuração, não notícias completas.
+- Apenas 4 pautas tinham duas fontes independentes e apenas 2 tinham alegações revisadas com evidência elegível; essas duas já têm artigos associados.
+- O site permanece com o conjunto atual de reportagens publicadas. Não foi seguro transformar a maioria das pautas em notícias: isso exigiria inventar detalhes, reaproveitar resumos de terceiros ou ignorar a revisão e o padrão editorial que o projeto exige.
+- Para ampliar a capa, siga processando novas coletas e transforme cada pauta que atingir os requisitos em rascunho editorial; depois revise imagem/arte, conteúdo substancial e fontes e publique pelo painel.
+- Todos os artigos preservam o modelo aprovado: título, linha fina, data, imagem individual pertinente, resumo destacado, corpo em seções e fontes no fim. Campos de jogo sem confirmação ficam omitidos.
 
-## Implantação
+## Funcionalidades entregues em código
 
-Foram adicionados `Dockerfile.production`, `docker-compose.production.yml` e `Caddyfile`. A configuração Compose foi validada e a imagem de produção compilada. Os serviços, porém, ainda rodam apenas localmente; não há domínio/VPS configurado e o portal ainda não está acessível na internet.
+- Rotas públicas de categoria, SEO canônico, dados estruturados NewsArticle/BreadcrumbList, robots, sitemap e news sitemap.
+- Artes de compartilhamento OG, feed e story, prévia/baixar/compartilhar, UTMs e registro anônimo de eventos.
+- Newsletter com consentimento, double opt-in, descadastro, campanhas idempotentes e envio em lote via Resend; API administrativa e aba no painel.
+- Painel com indicadores editoriais, coleta, fontes, workflows, custos disponíveis, compartilhamentos e newsletter.
+- WF01 registra execuções; WF10 (newsletter) e WF13 (registro de falhas) têm exports versionados, ainda pendentes de importação/configuração no n8n.
 
-Para publicar, siga [o guia de implantação](DEPLOYMENT.md): provisionar servidor e DNS, criar segredos inéditos em `.env.production`, validar a configuração, subir os serviços, criar o usuário admin, validar HTTPS e configurar backups. O Caddy solicita certificados TLS quando as DNS e portas públicas estiverem prontas.
+## Implantação: passo a passo
 
-## Fases ainda abertas
+1. Provisionar VPS Linux com Docker Compose v2, domínio e DNS para `@` e `n8n`; liberar TCP 80/443 e SSH.
+2. No servidor, clonar `https://github.com/AndersonLeoni/giro-alvinegro` e entrar na pasta do projeto.
+3. Criar `.env.production` a partir dos campos de [DEPLOYMENT.md](DEPLOYMENT.md), gerar senhas/chaves inéditas no próprio host e nunca adicionar esse arquivo ao Git. Incluir os valores de produção de `SITE_DOMAIN`, `SITE_URL`, PostgreSQL, `JWT_SECRET`, `N8N_ENCRYPTION_KEY`, Gemini quando desejado, `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL` e `SITE_PUBLIC_URL`.
+4. Validar e iniciar: `docker compose --env-file .env.production -f docker-compose.production.yml config` e depois `docker compose --env-file .env.production -f docker-compose.production.yml up -d --build`.
+5. Acompanhar `ps` e logs; criar admin com `docker compose --env-file .env.production -f docker-compose.production.yml exec api npm run admin:create`.
+6. Validar HTTPS e páginas, registrar/verificar Search Console e analytics se desejado. Importar WF01/WF13 e WF10 conforme [WORKFLOWS.md](workflows/WORKFLOWS.md), sem duplicar o agendamento da API.
+7. Configurar backups criptografados externos do Postgres e n8n, executar um teste de restauração isolado e só então considerar o lançamento operacional.
 
-- Newsletter: requer provedor de e-mail, templates, consentimento e DNS SPF/DKIM/DMARC.
-- SEO e analytics: estrutura de metadados já existe em parte; falta validar sitemap/dados estruturados e receber IDs de Search Console/Analytics.
-- Dashboard: existe central editorial; falta instrumentar execuções n8n e métricas de compartilhamento/SEO.
-- Compartilhamento: OG dinâmico por matéria existe; feed/story, UTMs e eventos ainda não estão concluídos.
-- Testes: faltam testes automatizados unitários, integração, E2E e recuperação de backup.
-- Lançamento: depende da execução em domínio real, gestão de segredos, backups e validação externa de imagens/licenças e feeds.
+## Dependências externas ainda necessárias
+
+- O portal não está público: faltam domínio, VPS, DNS e execução do deploy.
+- Newsletter exige chave Resend, remetente verificado, SPF/DKIM/DMARC e canal de contato editorial real na política de privacidade. Até isso, não divulgar o cadastro nem disparar campanhas.
+- Search Console e Analytics exigem propriedade/IDs; visitas e telemetria de aberturas/cliques também dependem das integrações apropriadas.
+- WF10 e WF13 precisam ser importados e credenciados no n8n. WF13 ainda registra falhas, mas não automatiza retry.
+- Suíte de integração/E2E/carga, auditoria de segurança, backup/restauração, licenças de imagens e validação final em domínio real seguem pendentes.

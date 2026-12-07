@@ -4,6 +4,12 @@ import { ApiError } from '../lib/errors.js';
 import { paginationSchema, parseInput } from '../lib/validation.js';
 import { z } from 'zod';
 
+const shareEventSchema = z.object({
+  articleSlug: z.string().min(1).max(220),
+  channel: z.enum(['WHATSAPP', 'INSTAGRAM', 'TELEGRAM', 'FACEBOOK', 'X', 'NATIVE', 'COPY_LINK', 'DOWNLOAD']),
+  eventType: z.enum(['BUTTON_CLICK', 'PREVIEW', 'IMAGE_DOWNLOAD', 'NATIVE_SUCCESS', 'LINK_COPY']),
+}).strict();
+
 const articleQuerySchema = paginationSchema.extend({
   category: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
 });
@@ -26,6 +32,9 @@ function publicArticle(article: {
   content: string;
   publishedAt: Date | null;
   updatedAt: Date;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  seoKeywords: string[];
   category: { slug: string; name: string };
   heroMedia: { publicUrl: string | null; altText: string | null; width: number | null; height: number | null } | null;
   sources: Array<{
@@ -43,6 +52,9 @@ function publicArticle(article: {
     content: article.content,
     publishedAt: article.publishedAt,
     updatedAt: article.updatedAt,
+    seoTitle: article.seoTitle,
+    seoDescription: article.seoDescription,
+    seoKeywords: article.seoKeywords,
     category: article.category,
     heroImage: article.heroMedia?.publicUrl ? {
       url: article.heroMedia.publicUrl,
@@ -61,6 +73,16 @@ function publicArticle(article: {
 }
 
 export async function publicRoutes(app: FastifyInstance) {
+  app.post('/share-events', {
+    schema: { tags: ['Público'], summary: 'Registra interação anônima de compartilhamento', body: { type: 'object', required: ['articleSlug', 'channel', 'eventType'], additionalProperties: false } },
+  }, async (request, reply) => {
+    const input = parseInput(shareEventSchema, request.body);
+    const article = await prisma.article.findFirst({ where: { slug: input.articleSlug, status: 'PUBLISHED', publishedAt: { not: null } }, select: { id: true } });
+    if (!article) throw new ApiError(404, 'NOT_FOUND', 'Matéria publicada não encontrada');
+    await prisma.shareEvent.create({ data: { articleId: article.id, channel: input.channel, eventType: input.eventType, campaign: 'share_card', contentKey: input.articleSlug } });
+    return reply.code(202).send({ data: { accepted: true } });
+  });
+
   app.get('/categories', {
     schema: {
       tags: ['Público'],

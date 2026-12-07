@@ -16,7 +16,10 @@
       "name": "A cada 5 minutos",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [240, 320]
+      "position": [
+        240,
+        320
+      ]
     },
     {
       "parameters": {},
@@ -24,7 +27,10 @@
       "name": "Executar manualmente",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [240, 500]
+      "position": [
+        240,
+        500
+      ]
     },
     {
       "parameters": {
@@ -52,7 +58,10 @@
       "name": "Autenticar na API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 400]
+      "position": [
+        480,
+        400
+      ]
     },
     {
       "parameters": {
@@ -87,7 +96,10 @@
       "name": "Listar fontes ativas",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [720, 400]
+      "position": [
+        720,
+        400
+      ]
     },
     {
       "parameters": {
@@ -98,7 +110,10 @@
       "name": "Separar fontes",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
-      "position": [960, 400]
+      "position": [
+        960,
+        400
+      ]
     },
     {
       "parameters": {
@@ -129,7 +144,10 @@
       "name": "Fonte está no intervalo?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1140, 400]
+      "position": [
+        1140,
+        400
+      ]
     },
     {
       "parameters": {
@@ -140,7 +158,10 @@
       "name": "Processar fontes em série",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
-      "position": [1200, 400]
+      "position": [
+        1200,
+        400
+      ]
     },
     {
       "parameters": {
@@ -171,7 +192,10 @@
       "name": "Coletar RSS da fonte",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1440, 320]
+      "position": [
+        1440,
+        320
+      ]
     },
     {
       "parameters": {
@@ -205,7 +229,80 @@
       "name": "Agrupar itens descobertos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1440, 520]
+      "position": [
+        1440,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:4000/api/v1/admin/workflow-executions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Autenticar na API').first().json.accessToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ 'n8n-wf01-run-' + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowKey: 'WF01', idempotencyKey: 'n8n-wf01-run-' + $execution.id, n8nExecutionId: String($execution.id), correlationId: String($execution.id), status: 'RUNNING' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "7c82f4a2-d7a0-4cf4-8c3c-e15944289c42",
+      "name": "Registrar início WF01",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'http://api:4000/api/v1/admin/workflow-executions/' + $('Registrar início WF01').first().json.data.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Autenticar na API').first().json.accessToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"status\":\"SUCCEEDED\"}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c2c12825-2423-4ef9-b25d-4369d81e0c6e",
+      "name": "Registrar sucesso WF01",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1690,
+        520
+      ]
     }
   ],
   "connections": {
@@ -235,7 +332,7 @@
       "main": [
         [
           {
-            "node": "Listar fontes ativas",
+            "node": "Registrar início WF01",
             "type": "main",
             "index": 0
           }
@@ -299,6 +396,28 @@
         [
           {
             "node": "Processar fontes em série",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar início WF01": {
+      "main": [
+        [
+          {
+            "node": "Listar fontes ativas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agrupar itens descobertos": {
+      "main": [
+        [
+          {
+            "node": "Registrar sucesso WF01",
             "type": "main",
             "index": 0
           }

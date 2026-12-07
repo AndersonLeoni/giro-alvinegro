@@ -45,3 +45,11 @@ Antes de ativá-lo:
 A API aceita HTTP Basic somente no endpoint de login para que o n8n guarde a credencial no cofre criptografado pela `N8N_ENCRYPTION_KEY`; as demais chamadas usam o JWT de 15 minutos retornado pelo login. Não exporte a credencial junto com workflows. A configuração Compose atual publica serviços somente em loopback para desenvolvimento local; não use Basic Auth em conexões de produção sem HTTPS.
 
 O agendador da API continua como padrão (`INGESTION_SCHEDULER=api`) até WF01 estar importado, credenciado e pronto para ativação. Não habilite ambos os agendadores ao mesmo tempo.
+
+## WF10 — Newsletter diária (preparado, inativo)
+
+O JSON em `infrastructure/n8n/workflows/WF10-daily-newsletter.json` chama o endpoint protegido de montagem/envio diário, com agenda inicial às 07:30. Antes de importar, configure `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL` em domínio com SPF/DKIM/DMARC válidos e `SITE_PUBLIC_URL`; crie no n8n uma credencial Basic Auth de uma conta com `newsletter:manage`, selecione-a no nó de autenticação, importe o fluxo e mantenha-o inativo até validar consentimento e entrega em uma caixa de teste. O serviço da API também agenda a campanha quando a configuração Resend está presente; portanto, não habilite o agendamento da API e WF10 simultaneamente. O envio usa destinatários confirmados, lotes limitados e chave idempotente por destinatário/campanha.
+
+## WF13 — Recuperação de falhas (preparado, inativo)
+
+O JSON em `infrastructure/n8n/workflows/WF13-failure-recovery.json` registra falhas sanitizadas de workflows no backend. Importe-o, configure credencial Basic Auth com `workflows:write` no nó de chamada, associe-o como Error Workflow de WF01 e execute um teste controlado. A exportação não guarda credenciais. Esse fluxo ainda não faz retry automático; recuperação operacional e reprocessamento devem respeitar a idempotência do endpoint de origem.

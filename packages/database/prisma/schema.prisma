@@ -182,6 +182,7 @@ enum CampaignStatus {
 
 enum DeliveryStatus {
   QUEUED         @map("queued")
+  SENDING        @map("sending")
   SENT           @map("sent")
   DELIVERED      @map("delivered")
   OPENED         @map("opened")
@@ -684,6 +685,7 @@ model NewsletterSubscriber {
 
 model NewsletterCampaign {
   id          String               @id @default(uuid()) @db.Uuid
+  idempotencyKey String?           @unique @map("idempotency_key") @db.VarChar(200)
   name        String               @db.VarChar(200)
   subject     String               @db.VarChar(300)
   status      CampaignStatus       @default(DRAFT)

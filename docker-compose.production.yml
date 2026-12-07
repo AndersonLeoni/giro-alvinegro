@@ -35,6 +35,9 @@ services:
       INGESTION_SCHEDULER: ${INGESTION_SCHEDULER:-api}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      NEWSLETTER_FROM_EMAIL: ${NEWSLETTER_FROM_EMAIL:-}
+      SITE_PUBLIC_URL: ${SITE_URL:?Configure SITE_URL}
       DATABASE_URL: postgresql://${APP_DB_USER:-giro_app}:${APP_DB_PASSWORD:?Configure APP_DB_PASSWORD}@postgres:5432/giro_app?schema=public
     depends_on:
       postgres:

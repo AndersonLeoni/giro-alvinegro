@@ -6,7 +6,7 @@ Portal independente de notícias do Sport Club Corinthians Paulista, planejado p
 
 ## Estado do projeto
 
-As Fases 0–6 estão concluídas e as Fases 7–8 estão em implementação. O portal tem uma central editorial em `http://localhost:3000/admin`; nela, matérias elegíveis podem ser publicadas ou agendadas, com revalidação dos critérios no horário escolhido. A API coleta RSS/Atom de fontes ativadas, deduplica itens, agrupa pautas e guarda evidências para revisão. O WF01 de monitoramento/coleta está versionado e publicado no n8n local, com execução validada e credencial mantida no cofre do n8n. No ambiente local, `INGESTION_SCHEDULER=n8n` deixa o n8n responsável pelo agendamento das coletas e evita duplicidade pela API. As alegações começam como não verificadas e a publicação exige os gates editoriais. Serviços em `localhost` são locais e não estão publicados na internet.
+As Fases 0–8 estão implementadas com pendências operacionais descritas em [Roadmap](docs/ROADMAP.md). O portal tem central editorial em `http://localhost:3000/admin`, página de categoria que consulta matérias publicadas, share cards em três formatos, eventos anônimos, SEO técnico inicial e cadastro de newsletter com double opt-in. As telas de newsletter e integrações externas ficam indisponíveis até configurar o provedor e os registros DNS. A geração de artigos continua editorialmente protegida: pautas abertas são leads, não reportagens prontas. Os serviços `localhost` continuam sendo locais; para publicar, siga o [guia de implantação](docs/DEPLOYMENT.md). O status de cada fase e os testes executados estão em [Relatório e próximos passos](docs/RELATORIO_E_PROXIMOS_PASSOS.md).
 
 ## Documentos
 
@@ -20,6 +20,8 @@ As Fases 0–6 estão concluídas e as Fases 7–8 estão em implementação. O 
 - [Segurança](docs/SECURITY.md)
 - [Plano de testes](docs/TEST_PLAN.md)
 - [Execução local](docs/operations/LOCAL_DEVELOPMENT.md)
+- [Implantação em produção](docs/DEPLOYMENT.md)
+- [Relatório e próximos passos](docs/RELATORIO_E_PROXIMOS_PASSOS.md)
 
 ## Início local
 

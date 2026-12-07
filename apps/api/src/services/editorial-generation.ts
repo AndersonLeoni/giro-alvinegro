@@ -5,6 +5,7 @@ import { environment } from '../config.js';
 import { ApiError } from '../lib/errors.js';
 import { writeAudit } from './audit.js';
 import { z } from 'zod';
+import { editorialDecision, weightedScore } from './evaluation-score.js';
 
 const promptVersion = 'editorial-ptbr-v2-visual-depth';
 const providerTimeoutMs = 9 * 60_000;
@@ -23,10 +24,6 @@ const generatedSchema = z.object({
 
 function slugify(value: string) {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 200) || 'materia';
-}
-
-function weightedScore(scores: z.infer<typeof generatedSchema>['evaluation']) {
-  return Math.round(scores.sourceReliability * .25 + scores.factualConsistency * .25 + scores.originality * .15 + scores.relevance * .15 + scores.freshness * .1 + scores.editorialQuality * .1);
 }
 
 export async function generateEditorialDraft(clusterId: string, actorId: string, idempotencyKey: string) {
@@ -113,8 +110,8 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
       factualConsistency: Math.round(usableClaims.reduce((total, claim) => total + (claim.classification === 'OFFICIAL' ? 100 : claim.classification === 'INDEPENDENTLY_CORROBORATED' ? 95 : 80), 0) / usableClaims.length),
     };
     const score = weightedScore(editorialEvaluation);
-    const status = score >= 85 ? 'QUEUED' : score >= 70 ? 'EVALUATING' : 'QUARANTINED';
-    const decision = score >= 85 ? 'ELIGIBLE' : score >= 70 ? 'REPROCESS' : 'QUARANTINE';
+    const decision = editorialDecision(score);
+    const status = decision === 'ELIGIBLE' ? 'QUEUED' : decision === 'REPROCESS' ? 'EVALUATING' : 'QUARANTINED';
     const content = [articleData.introduction, ...articleData.sections.map(({ heading, body }) => `## ${heading}\n\n${body}`), articleData.conclusion].join('\n\n');
     const articleWordCount = content.trim().split(/\s+/).length;
     if (articleWordCount < 260) throw new Error('ARTICLE_TOO_SHORT');

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Sobre o Giro Alvinegro',
   description: 'Conheça o projeto editorial independente Giro Alvinegro.',
+  alternates: { canonical: '/sobre' },
 };
 
 export default function AboutPage() {

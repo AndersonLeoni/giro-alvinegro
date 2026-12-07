@@ -15,12 +15,15 @@ type ClusterDetail = Cluster & {
 };
 type ClaimDraft = { classification: ClaimClassification; stances: Record<string, EvidenceStance> };
 type Source = { id: string; name: string; slug: string; baseUrl: string; type: string; isActive: boolean; fetchIntervalMinutes: number; lastFetchedAt: string | null; version: number };
+type WorkflowRun = { id: string; workflowKey: string; status: string; startedAt: string; finishedAt: string | null; errorCode: string | null; errorSummary: string | null };
+type DashboardData = { articles: { byStatus: Record<string, number>; published: number; quarantined: number }; ingestion: { collectedLast24h: number; processedLast24h: number; activeSources: number; failedFetchesLast24h: number }; automation: { failedWorkflowsLast24h: number; recentExecutions: WorkflowRun[] }; ai: { costUsdLast24h: string | null; tokensLast24h: number }; newsletter: { confirmedSubscribers: number; deliveryMetrics: null }; shares: { eventsLast7d: number; topArticles: Array<{ article: { title: string } | null; _count: { _all: number } }> }; analytics: { visits: null; searchConsole: null } };
 type Envelope<T> = { data: T; error?: { code?: string; message?: string; requestId?: string; details?: unknown } | string };
-type View = 'overview' | 'articles' | 'clusters' | 'ingestion' | 'sources';
+type NewsletterPanel = { providerConfigured: boolean; subscribers: Record<string, number>; campaigns: Array<{ id: string; name: string; subject: string; status: string; scheduledAt: string | null; sentAt: string | null; createdAt: string; _count: { deliveries: number }; deliveryStatus: Record<string, number> }> };
+type View = 'overview' | 'articles' | 'clusters' | 'ingestion' | 'sources' | 'automations' | 'newsletter';
 type ArticleForm = Omit<Pick<Article, 'title' | 'subtitle' | 'summary' | 'content'>, 'subtitle' | 'summary'> & { subtitle: string; summary: string; correctionReason: string };
 
 const statusLabels: Record<string, string> = { DRAFT: 'Rascunho', EVALUATING: 'Em avaliação', QUEUED: 'Na fila', QUARANTINED: 'Quarentena', SCHEDULED: 'Agendada', PUBLISHED: 'Publicada', RETRACTED: 'Retirada' };
-const viewLabels: Record<View, string> = { overview: 'Visão geral', articles: 'Matérias', clusters: 'Pautas', ingestion: 'Coletas', sources: 'Fontes' };
+const viewLabels: Record<View, string> = { overview: 'Visão geral', articles: 'Matérias', clusters: 'Pautas', ingestion: 'Coletas', sources: 'Fontes', automations: 'Automações', newsletter: 'Newsletter' };
 const claimClassificationLabels: Record<ClaimClassification, string> = { OFFICIAL: 'Confirmação oficial', INDEPENDENTLY_CORROBORATED: 'Corroborada por fontes independentes', ATTRIBUTED: 'Atribuída a uma fonte', SPECULATIVE: 'Especulativa', CONFLICTING: 'Conflitante', UNVERIFIED: 'Não verificada' };
 const evidenceStanceLabels: Record<EvidenceStance, string> = { SUPPORTS: 'Sustenta a afirmação', CONTRADICTS: 'Contradiz a afirmação', MENTIONS: 'Apenas menciona' };
 
@@ -57,6 +60,9 @@ export function AdminDesk() {
   const [claimDrafts, setClaimDrafts] = useState<Record<string, ClaimDraft>>({});
   const [rawItems, setRawItems] = useState<RawItem[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [workflowRuns, setWorkflowRuns] = useState<WorkflowRun[]>([]);
+  const [newsletterPanel, setNewsletterPanel] = useState<NewsletterPanel | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [articleEtag, setArticleEtag] = useState<string | null>(null);
   const [scheduledAtLocal, setScheduledAtLocal] = useState('');
@@ -88,6 +94,9 @@ export function AdminDesk() {
       if (has('clusters:read')) jobs.push(adminRequest<Cluster[]>('clusters?limit=50&status=OPEN').then(({ payload }) => setClusters(payload.data)));
       if (has('raw-articles:read')) jobs.push(adminRequest<RawItem[]>('raw-articles?limit=50&status=DISCOVERED').then(({ payload }) => setRawItems(payload.data)));
       if (has('sources:read')) jobs.push(adminRequest<Source[]>('sources?limit=50').then(({ payload }) => setSources(payload.data)));
+      if (has('articles:read')) jobs.push(adminRequest<DashboardData>('dashboard').then(({ payload }) => setDashboard(payload.data)));
+      if (has('workflows:read')) jobs.push(adminRequest<WorkflowRun[]>('workflow-executions?limit=50').then(({ payload }) => setWorkflowRuns(payload.data)));
+      if (has('newsletter:manage')) jobs.push(adminRequest<NewsletterPanel>('newsletter/summary').then(({ payload }) => setNewsletterPanel(payload.data)));
       const outcomes = await Promise.allSettled(jobs);
       const firstError = outcomes.find((item): item is PromiseRejectedResult => item.status === 'rejected');
       if (firstError) setError(errorMessage(firstError.reason));
@@ -224,6 +233,16 @@ export function AdminDesk() {
     finally { setBusy(false); }
   }
 
+  async function createDailyNewsletter() {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { payload } = await adminRequest<{ id: string; name: string; status: string; scheduledAt: string; queued?: number; reused: boolean }>('newsletter/daily-run', { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:newsletter:${new Date().toISOString().slice(0, 10)}` } });
+      setNotice(payload.data.reused ? 'A edição de hoje já foi criada.' : `Edição criada com ${payload.data.queued ?? 0} destinatários confirmados.`);
+      await refresh();
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
   async function generateDraft(cluster: Cluster) {
     setBusy(true); setError(''); setNotice('A geração com o Gemini pode levar alguns minutos. Aguarde o resultado antes de tentar novamente.');
     try {
@@ -279,6 +298,8 @@ export function AdminDesk() {
     ...(has('clusters:read') ? ['clusters'] as View[] : []),
     ...(has('raw-articles:read') ? ['ingestion'] as View[] : []),
     ...(has('sources:read') ? ['sources'] as View[] : []),
+    ...(has('workflows:read') ? ['automations'] as View[] : []),
+    ...(has('newsletter:manage') ? ['newsletter'] as View[] : []),
   ]), [has]);
 
   if (!authReady) return <main className="admin-shell"><div className="admin-container admin-loading">Abrindo área editorial…</div></main>;
@@ -318,6 +339,13 @@ export function AdminDesk() {
         {view === 'overview' && <section className="admin-overview">
           <div className="admin-welcome"><div><p className="eyebrow">OPERAÇÃO DE HOJE</p><h2>Da pauta à publicação, com controle editorial.</h2><p>Revise as fontes, acompanhe as pautas abertas e confira cada rascunho antes de publicar.</p></div><button className="admin-outline-button" onClick={() => setView('clusters')}>Ver pautas abertas <span>→</span></button></div>
           <div className="admin-metrics"><button onClick={() => setView('articles')}><small>MATÉRIAS NO PAINEL</small><strong>{articles.length}</strong><span>abrir fila editorial ↗</span></button><button onClick={() => setView('clusters')}><small>PAUTAS ABERTAS</small><strong>{clusters.length}</strong><span>revisar assuntos ↗</span></button><button onClick={() => setView('ingestion')}><small>ITENS AGUARDANDO</small><strong>{rawItems.length}</strong><span>acompanhar coletas ↗</span></button><button onClick={() => setView('sources')}><small>FONTES ATIVAS</small><strong>{sources.filter((source) => source.isActive).length}</strong><span>ver fontes ↗</span></button></div>
+          {dashboard && <>
+            <div className="admin-section-title"><div><p className="eyebrow">INDICADORES REAIS · ÚLTIMAS 24H</p><h2>Saúde da operação</h2></div></div>
+            <div className="admin-metrics admin-metrics-expanded">
+              <div><small>ITENS COLETADOS</small><strong>{dashboard.ingestion.collectedLast24h}</strong></div><div><small>ITENS PROCESSADOS</small><strong>{dashboard.ingestion.processedLast24h}</strong></div><div><small>MATÉRIAS PUBLICADAS</small><strong>{dashboard.articles.published}</strong></div><div><small>EM QUARENTENA</small><strong>{dashboard.articles.quarantined}</strong></div><div><small>FALHAS DE COLETA</small><strong>{dashboard.ingestion.failedFetchesLast24h}</strong></div><div><small>FALHAS DE WORKFLOW</small><strong>{dashboard.automation.failedWorkflowsLast24h}</strong></div><div><small>TOKENS DE IA</small><strong>{dashboard.ai.tokensLast24h.toLocaleString('pt-BR')}</strong></div><div><small>CUSTO IA (USD)</small><strong>{dashboard.ai.costUsdLast24h ?? 'Sem registro'}</strong></div><div><small>ASSINANTES CONFIRMADOS</small><strong>{dashboard.newsletter.confirmedSubscribers}</strong></div><div><small>INTERAÇÕES DE SHARE · 7D</small><strong>{dashboard.shares.eventsLast7d}</strong></div><div><small>VISITAS</small><strong>Configurar analytics</strong></div><div><small>SEARCH CONSOLE</small><strong>Configurar integração</strong></div>
+            </div>
+            {dashboard.shares.topArticles.length > 0 && <div className="admin-top-shared"><h3>Matérias mais compartilhadas</h3>{dashboard.shares.topArticles.map((item, index) => <p key={`${item.article?.title ?? 'article'}-${index}`}><span>{item.article?.title ?? 'Matéria removida'}</span><strong>{item._count._all}</strong></p>)}</div>}
+          </>}
           <div className="admin-section-title"><div><p className="eyebrow">PRÓXIMAS AÇÕES</p><h2>Fila de matérias</h2></div><button className="admin-text-button" onClick={() => setView('articles')}>Abrir todas ↗</button></div>
           <ArticleTable articles={articles.slice(0, 6)} onSelect={(article) => { void openArticle(article); setView('articles'); }} />
         </section>}
@@ -379,6 +407,18 @@ export function AdminDesk() {
         {view === 'sources' && <section className="admin-workspace">
           <div className="admin-section-title"><div><p className="eyebrow">MONITORAMENTO</p><h2>Fontes cadastradas</h2></div><span className="admin-count">{sources.length} fontes</span></div>
           {sources.length === 0 ? <EmptyPanel title="Nenhuma fonte cadastrada" text="Cadastre um feed RSS permitido para iniciar o monitoramento." /> : <div className="admin-card-list">{sources.map((source) => <article className="admin-list-card" key={source.id}><div><span className="admin-overline">{source.type} · {source.isActive ? 'ATIVA' : 'PAUSADA'}</span><h3>{source.name}</h3><p><a href={source.baseUrl} target="_blank" rel="noreferrer">{source.baseUrl} ↗</a></p><small>Intervalo: {source.fetchIntervalMinutes} min · Última coleta: {formatDate(source.lastFetchedAt)}</small></div><div className="admin-card-actions">{source.type === 'RSS' && has('sources:write') && <button className="admin-outline-button" onClick={() => void setSourceActive(source)} disabled={busy}>{source.isActive ? 'Pausar fonte' : 'Ativar fonte'}</button>}{source.isActive && has('sources:fetch') && <button className="admin-outline-button" onClick={() => void fetchSource(source)} disabled={busy}>{busy ? 'Coletando…' : 'Coletar agora'}</button>}</div></article>)}</div>}
+        </section>}
+
+        {view === 'automations' && <section className="admin-workspace"><div className="admin-section-title"><div><p className="eyebrow">ORQUESTRAÇÃO · N8N</p><h2>Execuções registradas</h2></div><span className="admin-count">{workflowRuns.length} execuções</span></div>{workflowRuns.length ? <div className="admin-card-list">{workflowRuns.map((run) => <article className="admin-list-card" key={run.id}><div><span className="admin-overline">{run.workflowKey} · {run.status}</span><h3>Início: {formatDate(run.startedAt)}</h3>{run.finishedAt && <p>Fim: {formatDate(run.finishedAt)}</p>}{run.errorCode && <p className="admin-gate-note">{run.errorCode}{run.errorSummary ? ` · ${run.errorSummary}` : ''}</p>}</div></article>)}</div> : <EmptyPanel title="Nenhuma execução integrada" text="WF01 pode continuar sendo consultado no histórico do n8n; a ligação automática desse histórico com a API ainda precisa ser configurada." />}</section>}
+
+        {view === 'newsletter' && <section className="admin-workspace">
+          <div className="admin-section-title"><div><p className="eyebrow">RESUMO DO TIMÃO · 07H30</p><h2>Newsletter diária</h2></div><button className="admin-primary-button" onClick={() => void createDailyNewsletter()} disabled={busy || !newsletterPanel?.providerConfigured}>{busy ? 'Montando…' : 'Gerar edição de hoje'}</button></div>
+          {newsletterPanel && <>
+            <div className="admin-metrics admin-newsletter-metrics"><div><small>CONFIRMADOS</small><strong>{newsletterPanel.subscribers.CONFIRMED ?? 0}</strong></div><div><small>PENDENTES</small><strong>{newsletterPanel.subscribers.PENDING ?? 0}</strong></div><div><small>CANCELADOS</small><strong>{newsletterPanel.subscribers.UNSUBSCRIBED ?? 0}</strong></div><div><small>PROVEDOR</small><strong>{newsletterPanel.providerConfigured ? 'Configurado' : 'Pendente'}</strong></div></div>
+            {!newsletterPanel.providerConfigured && <p className="admin-gate-note">Configure RESEND_API_KEY e NEWSLETTER_FROM_EMAIL no ambiente seguro e valide o domínio remetente no provedor. Inscrições não serão ativadas sem confirmação por e-mail.</p>}
+            <div className="admin-section-title"><div><p className="eyebrow">HISTÓRICO</p><h2>Edições e entregas</h2></div></div>
+            {newsletterPanel.campaigns.length ? <div className="admin-card-list">{newsletterPanel.campaigns.map((campaign) => <article className="admin-list-card" key={campaign.id}><div><span className="admin-overline">{campaign.status} · {formatDate(campaign.sentAt ?? campaign.scheduledAt ?? campaign.createdAt)}</span><h3>{campaign.name}</h3><p>{campaign._count.deliveries} destinatários · {Object.entries(campaign.deliveryStatus).map(([status, count]) => `${status}: ${count}`).join(' · ') || 'Sem envios'}</p></div></article>)}</div> : <EmptyPanel title="Nenhuma edição criada" text="WF10 prepara a edição diária com até cinco matérias publicadas e registra o resultado de cada entrega." />}
+          </>}
         </section>}
       </div>
     </main>

@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { NewsletterSignup } from './newsletter-signup';
 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <div className="site-container footer-newsletter"><NewsletterSignup /></div>
       <div className="site-container footer-main">
         <Link className="brand footer-brand" href="/" aria-label="Giro Alvinegro — início">
           <span className="brand-symbol" aria-hidden="true"><span>G</span><i /></span>
@@ -19,6 +21,7 @@ export function SiteFooter() {
           <span>Feito para quem vive o Timão.</span>
           <Link href="/admin">Área editorial <span aria-hidden="true">↗</span></Link>
           <Link href="/sobre">Sobre o projeto <span aria-hidden="true">↗</span></Link>
+          <Link href="/privacidade">Privacidade <span aria-hidden="true">↗</span></Link>
         </div>
       </div>
     </footer>

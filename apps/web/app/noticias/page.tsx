@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Últimas notícias | Giro Alvinegro',
   description: 'Acompanhe as últimas notícias do Corinthians no Giro Alvinegro.',
+  alternates: { canonical: '/noticias' },
 };
 
 export default async function LatestNewsPage() {
