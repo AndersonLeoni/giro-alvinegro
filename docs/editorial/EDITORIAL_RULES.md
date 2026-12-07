@@ -7,6 +7,7 @@ Informar com agilidade, atribuição clara, precisão e independência. O Giro A
 ## Padrão visual e ritmo do portal
 
 - Toda reportagem deve abrir com uma imagem editorial própria e relacionada à pauta. Use foto com autorização/licença e crédito visível quando disponível; sem uma imagem autorizada, use a arte editorial original gerada pelo template do Giro. A capa genérica do portal não substitui a imagem da matéria.
+- Todas as editorias seguem a mesma hierarquia visual da primeira reportagem: título, linha fina, data, imagem, resumo em destaque, abertura, seções desenvolvidas, fechamento e fontes consultadas no final. Quadros e informações de serviço mudam conforme a pauta, preservando a estrutura da página.
 - Manter o ritmo da primeira reportagem publicada: abertura com o fato principal, contexto, desenvolvimento em seções substanciais e fechamento que explique o que vem a seguir. Evitar texto telegráfico, repetição e parágrafos que só recontam o título.
 - Para resultados de jogos, priorizar placar e resumo cronológico dos lances. Incluir ficha do jogo, gols, escalações, arbitragem, escudos e vídeo de melhores momentos quando esses dados estiverem confirmados e houver incorporação verificável. Omitir qualquer campo indisponível; nunca completar por inferência.
 - Para outras pautas, manter a mesma hierarquia visual e profundidade, escolhendo contexto, cronologia, repercussões e próximos passos que as fontes realmente sustentem.

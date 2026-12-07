@@ -13,7 +13,7 @@ O endpoint `POST /api/v1/admin/clusters/:id/generate-draft` gera um rascunho est
 
 ## Padrão obrigatório de cada reportagem
 
-- Seguir [as regras editoriais e o padrão visual](editorial/EDITORIAL_RULES.md), mantendo o ritmo da primeira reportagem publicada: imagem hero própria/relacionada, abertura, contexto, seções desenvolvidas e encerramento.
+- Seguir [as regras editoriais e o padrão visual](editorial/EDITORIAL_RULES.md), mantendo em todas as editorias a estrutura da primeira reportagem publicada: título, linha fina, data, imagem pertinente, resumo em destaque, abertura, contexto, seções desenvolvidas, encerramento e fontes ao final.
 - O portal gera uma arte editorial dinâmica e original quando a matéria ainda não tem foto licenciada/autorizada; não usar a capa genérica como substituta da imagem individual.
 - Buscar 320–450 palavras e no mínimo 260 palavras validadas pelo backend. Se as evidências não sustentarem profundidade, a API rejeita o texto curto e pede mais fontes/detalhes em vez de criar enchimento.
 - Em resultado de jogo, incluir placar e narrativa cronológica; ficha, gols, escalações, arbitragem, escudos e vídeo somente quando confirmados nos dados revisados. Campos sem evidência são omitidos.

@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import { formatPublishedDate, getPublishedArticle } from '../../../lib/articles';
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const copinhaSlug = 'corinthians-cai-nos-penaltis-diante-do-fluminense-e-se-despede-da-copinha-feminina-ece7fcc0';
+const copinhaArchivePhoto = 'https://centraldotimao.com.br/wp-content/uploads/2026/12/WhatsApp-Image-2026-11-28-at-16.12.54-1-1024x863.jpeg';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -33,16 +35,31 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         {article.subtitle && <p className="story-subtitle">{article.subtitle}</p>}
         <div className="story-meta">Publicado em {formatPublishedDate(article.publishedAt)}</div>
         <figure className="story-hero">
-          <Image
-            src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/opengraph-image`}
-            alt={article.heroImage?.alt ?? `Arte editorial original para ${article.title}`}
-            width={article.heroImage?.width ?? 1600}
-            height={article.heroImage?.height ?? 840}
-            priority
-            sizes="(max-width: 900px) 100vw, 850px"
-          />
-          {!article.heroImage ? <figcaption>Arte editorial original do Giro Alvinegro para esta reportagem.</figcaption> : article.heroImage.alt.startsWith('Ilustração') && <figcaption>Ilustração editorial do Giro Alvinegro</figcaption>}
+          {slug === copinhaSlug ? <img src={copinhaArchivePhoto} alt="Jogadoras do Corinthians reunidas em roda durante atividade em campo" /> : <Image
+              src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/opengraph-image`}
+              alt={article.heroImage?.alt ?? `Arte editorial original para ${article.title}`}
+              width={article.heroImage?.width ?? 1600}
+              height={article.heroImage?.height ?? 840}
+              priority
+              sizes="(max-width: 900px) 100vw, 850px"
+            />}
+          {slug === copinhaSlug ? <figcaption>Imagem de arquivo da equipe feminina do Corinthians · Foto reproduzida pela <a href="https://centraldotimao.com.br/noticias/corinthians-empata-mas-e-eliminado-nos-penaltis-na-copinha-feminina/" target="_blank" rel="noreferrer">Central do Timão ↗</a></figcaption> : !article.heroImage ? <figcaption>Arte editorial original do Giro Alvinegro para esta reportagem.</figcaption> : article.heroImage.alt.startsWith('Ilustração') && <figcaption>Ilustração editorial do Giro Alvinegro</figcaption>}
         </figure>
+        {article.summary && <aside className="story-standfirst" aria-label="Resumo da reportagem"><span>EM RESUMO</span><p>{article.summary}</p></aside>}
+        {slug === copinhaSlug && <>
+          <section className="match-scorecard" aria-label="Corinthians e Fluminense empataram em dois a dois; Fluminense venceu os pênaltis por sete a seis">
+            <div className="score-team"><img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Official_Logo_of_Sport_Club_Corinthians_Paulista_crest_2026.png" alt="Escudo do Corinthians" /><span>CORINTHIANS</span></div>
+            <strong className="score-result">2 <i>×</i> 2</strong>
+            <div className="score-team"><img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Fluminense_Football_Club.svg" alt="Escudo do Fluminense" /><span>FLUMINENSE</span></div>
+            <small>Fluminense venceu por 7 × 6 nos pênaltis · Copinha Feminina, quartas de final · CERET · 5 de dezembro de 2026</small>
+          </section>
+          <section className="match-report-card" aria-labelledby="copinha-report-heading">
+            <div className="match-report-heading"><p className="eyebrow">SERVIÇO DO JOGO</p><h2 id="copinha-report-heading">Resumo da partida</h2></div>
+            <div className="match-facts"><span><small>Competição</small><strong>Copinha Feminina · quartas de final</strong></span><span><small>Resultado</small><strong>2 × 2 · Fluminense 7 × 6 nos pênaltis</strong></span><span><small>Local</small><strong>CERET · São Paulo (SP)</strong></span><span><small>Data</small><strong>5 de dezembro de 2026</strong></span></div>
+            <div className="match-goal-timeline"><h3>Gols</h3><p><b>40′ do 1º tempo</b><span>Kailane (contra) · Corinthians</span></p><p><b>Fim do 1º tempo</b><span>Bia Colares · Fluminense</span></p><p><b>11′ do 2º tempo</b><span>Carioca · Fluminense</span></p><p><b>32′ do 2º tempo</b><span>Dulce Maria · Corinthians</span></p></div>
+            <p className="match-data-source">Placar e lances conferidos com <a href="https://www.gazetaesportiva.com/times/corinthians/corinthians-perde-para-o-fluminense-nos-penaltis-e-e-eliminado-da-copinha-feminina/" target="_blank" rel="noreferrer">Gazeta Esportiva</a> e <a href="https://centraldotimao.com.br/noticias/corinthians-empata-mas-e-eliminado-nos-penaltis-na-copinha-feminina/" target="_blank" rel="noreferrer">Central do Timão</a>.</p>
+          </section>
+        </>}
         {slug === 'corinthians-vence-remo-garante-vaga-sul-americana-2026' && <>
           <section className="match-scorecard" aria-label="Placar final: Remo zero, Corinthians três">
             <div className="score-team"><img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Escudo_oficial_do_Clube_do_Remo.png" alt="Escudo do Clube do Remo" /><span>REMO</span></div>
@@ -80,6 +97,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <h2>Fontes consultadas</h2>
           <ul>{article.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.name} ↗</a></li>)}</ul>
           {slug === 'corinthians-vence-remo-garante-vaga-sul-americana-2026' && <p className="story-credits">Foto: Yago Rudá/ge. Escudos: <a href="https://commons.wikimedia.org/wiki/File:Escudo_oficial_do_Clube_do_Remo.png" target="_blank" rel="noreferrer">Clube do Remo</a> e <a href="https://commons.wikimedia.org/wiki/File:Official_Logo_of_Sport_Club_Corinthians_Paulista_crest_2026.png" target="_blank" rel="noreferrer">Corinthians (CC BY-SA 4.0)</a>. Melhores momentos: <a href="https://www.youtube.com/watch?v=zeBsru5T5_4" target="_blank" rel="noreferrer">ge TV</a>.</p>}
+          {slug === copinhaSlug && <p className="story-credits">Foto de arquivo: <a href="https://centraldotimao.com.br/noticias/corinthians-empata-mas-e-eliminado-nos-penaltis-na-copinha-feminina/" target="_blank" rel="noreferrer">Central do Timão</a>. Escudos: Corinthians e <a href="https://commons.wikimedia.org/wiki/File:FFC_crest.svg" target="_blank" rel="noreferrer">Fluminense (Wikimedia Commons)</a>.</p>}
         </aside>
       </article>
     </main>

@@ -353,7 +353,7 @@ Não copiar trechos extensos de fontes externas.
 
 A matéria deverá acrescentar contexto, organização e informação de valor para o leitor.
 
-Todas as matérias deverão seguir o padrão visual e o ritmo da primeira reportagem publicada: abertura forte, imagem hero relacionada, desenvolvimento substancial em seções, contexto e encerramento. Matérias de jogo deverão apresentar placar e resumo dos lances; ficha, gols, escalações, arbitragem, escudos e vídeo somente quando confirmados por evidência verificável. As fontes ficam reunidas ao final, preservando atribuição no texto para rumores e declarações. Buscar 320–450 palavras quando a cobertura permitir; nunca preencher lacunas nem alongar com repetição.
+Todas as matérias, de qualquer editoria, deverão seguir a estrutura visual da primeira reportagem publicada: título, linha fina, data, imagem pertinente, resumo em destaque, abertura forte, contexto, desenvolvimento substancial em seções, encerramento e fontes ao final. O assunto define os módulos informativos: em jogos, placar, ficha e cronologia; nas demais pautas, os dados e o contexto relevantes. Gols, escalações, arbitragem, escudos, foto externa e vídeo só entram quando houver evidência e autorização de uso verificáveis. Preservar atribuição no texto para rumores e declarações. Buscar 320–450 palavras quando a cobertura permitir; nunca preencher lacunas nem alongar com repetição.
 
 ## 4.7. Avaliação automática
 
