@@ -53,3 +53,5 @@ O JSON em `infrastructure/n8n/workflows/WF10-daily-newsletter.json` chama o endp
 ## WF13 — Recuperação de falhas (preparado, inativo)
 
 O JSON em `infrastructure/n8n/workflows/WF13-failure-recovery.json` registra falhas sanitizadas de workflows no backend. Importe-o, configure credencial Basic Auth com `workflows:write` no nó de chamada, associe-o como Error Workflow de WF01 e execute um teste controlado. A exportação não guarda credenciais. Esse fluxo ainda não faz retry automático; recuperação operacional e reprocessamento devem respeitar a idempotência do endpoint de origem.
+
+**Estado local em 07/12/2026:** já importado no n8n local com o nome `WF13 · Recuperação e registro de falhas`. Continua inativo e sem credencial; ainda falta associá-lo ao WF01 e fazer teste controlado. O WF10 permanece apenas versionado no repositório; a tentativa de importação local não carregou o workflow.
