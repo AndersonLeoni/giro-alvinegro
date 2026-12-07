@@ -31,5 +31,5 @@ Dados de fixture devem ser claramente fictícios e nunca alimentar páginas púb
 - `npm run db:validate`: aprovado.
 - `npm run build:api` e `npm run build:web`: aprovados.
 - Containers locais API, web, PostgreSQL e n8n: saudáveis após rebuild/recriação de API e web.
-- Smoke tests HTTP: API readiness, `/api/health`, `/noticias`, `/categoria/resultados`, `/sitemap.xml`, `/news-sitemap.xml`, `/robots.txt`, artigo publicado e arte OG/feed/story responderam `200`.
+- Smoke tests HTTP: API readiness, `/api/health`, `/noticias`, `/categoria/resultados`, `/sitemap.xml`, `/news-sitemap.xml`, `/robots.txt`, artigo publicado, imagem otimizada e artes OG/feed/story responderam `200`; uma arte horizontal, uma feed e uma story foram abertas para inspeção visual.
 - Integração/E2E automatizados, carga, auditoria de segurança e teste de restauração de backup continuam pendentes.

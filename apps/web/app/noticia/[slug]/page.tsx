@@ -7,7 +7,6 @@ import { ShareTools } from '../../../components/share-tools';
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const copinhaSlug = 'corinthians-cai-nos-penaltis-diante-do-fluminense-e-se-despede-da-copinha-feminina-ece7fcc0';
-const copinhaArchivePhoto = 'https://centraldotimao.com.br/wp-content/uploads/2026/12/WhatsApp-Image-2026-11-28-at-16.12.54-1-1024x863.jpeg';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -68,15 +67,15 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         {article.subtitle && <p className="story-subtitle">{article.subtitle}</p>}
         <div className="story-meta">Publicado em {formatPublishedDate(article.publishedAt)}</div>
         <figure className="story-hero">
-          {slug === copinhaSlug ? <img src={copinhaArchivePhoto} alt="Jogadoras do Corinthians reunidas em roda durante atividade em campo" /> : <Image
-              src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/opengraph-image`}
-              alt={article.heroImage?.alt ?? `Arte editorial original para ${article.title}`}
-              width={article.heroImage?.width ?? 1600}
-              height={article.heroImage?.height ?? 840}
-              priority
-              sizes="(max-width: 900px) 100vw, 850px"
-            />}
-          {slug === copinhaSlug ? <figcaption>Imagem de arquivo da equipe feminina do Corinthians · Foto reproduzida pela <a href="https://centraldotimao.com.br/noticias/corinthians-empata-mas-e-eliminado-nos-penaltis-na-copinha-feminina/" target="_blank" rel="noreferrer">Central do Timão ↗</a></figcaption> : !article.heroImage ? <figcaption>Arte editorial original do Giro Alvinegro para esta reportagem.</figcaption> : article.heroImage.alt.startsWith('Ilustração') && <figcaption>Ilustração editorial do Giro Alvinegro</figcaption>}
+          <Image
+            src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/opengraph-image`}
+            alt={article.heroImage?.alt ?? `Arte editorial original para ${article.title}`}
+            width={article.heroImage?.width ?? 1600}
+            height={article.heroImage?.height ?? 840}
+            loading="eager"
+            sizes="(max-width: 900px) 100vw, 850px"
+          />
+          {!article.heroImage ? <figcaption>Arte editorial original do Giro Alvinegro para esta reportagem.</figcaption> : article.heroImage.alt.startsWith('Ilustração') && <figcaption>{article.heroImage.alt}</figcaption>}
         </figure>
         {article.summary && <aside className="story-standfirst" aria-label="Resumo da reportagem"><span>EM RESUMO</span><p>{article.summary}</p></aside>}
         {slug === copinhaSlug && <>

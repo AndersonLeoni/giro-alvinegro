@@ -7,20 +7,22 @@ Data da verificação: 7 de dezembro de 2026.
 - A consulta às matérias públicas usa a API versionada com timeout de 5 segundos, até três tentativas para falhas temporárias, cache desativado e logs de resposta inválida/indisponibilidade.
 - Categorias consultam a API filtrando pelo slug; sitemap geral e sitemap de notícias usam a listagem paginada de matérias publicadas.
 - O código local passou por `npm run test:unit` (4/4), `npm run build:api` e `npm run build:web`.
-- O ambiente Docker estava saudável, mas com imagens anteriores às últimas rotas. O rebuild foi iniciado e os smoke tests devem ser repetidos após a conclusão, inclusive `/api/health`, `/noticias`, categoria, `/robots.txt`, `/sitemap.xml` e `/news-sitemap.xml`.
+- Após o rebuild, API readiness, `/api/health`, `/noticias`, `/categoria/resultados`, `/robots.txt`, `/sitemap.xml`, `/news-sitemap.xml`, matéria, imagem otimizada e imagens OG/feed/story responderam `200`; as artes com mídia local foram inspecionadas visualmente. Builds API/web e schema Prisma passaram.
+- A auditoria editorial encontrou uma foto externa sem licença registrada na matéria da Copinha Feminina. Ela foi substituída por arte individual do projeto, registrada como mídia própria (1672 × 941), com versão e evento de auditoria; página, card da lista e otimizador Next.js foram verificados sem a URL externa anterior.
 
 ## Conteúdo e limite de publicação
 
-- A última leitura do banco registrou 2 matérias publicadas e 100 pautas abertas. Pautas são oportunidades de apuração, não notícias completas.
+- A leitura atual do banco registrou 2 matérias publicadas, 107 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
 - Apenas 4 pautas tinham duas fontes independentes e apenas 2 tinham alegações revisadas com evidência elegível; essas duas já têm artigos associados.
+- As quatro fontes monitoradas estão ativas; houve 248 coletas nas últimas 24 horas e nenhuma falha de coleta nesse período.
 - O site permanece com o conjunto atual de reportagens publicadas. Não foi seguro transformar a maioria das pautas em notícias: isso exigiria inventar detalhes, reaproveitar resumos de terceiros ou ignorar a revisão e o padrão editorial que o projeto exige.
 - Para ampliar a capa, siga processando novas coletas e transforme cada pauta que atingir os requisitos em rascunho editorial; depois revise imagem/arte, conteúdo substancial e fontes e publique pelo painel.
-- Todos os artigos preservam o modelo aprovado: título, linha fina, data, imagem individual pertinente, resumo destacado, corpo em seções e fontes no fim. Campos de jogo sem confirmação ficam omitidos.
+- Todos os artigos públicos agora têm imagem individual registrada. A ilustração criada para a matéria feminina está em `apps/web/public/images/articles/corinthians-fluminense-copinha-2026.png`; ao migrar o conteúdo local, preservar também os registros de `media_assets` no banco.
 
 ## Funcionalidades entregues em código
 
 - Rotas públicas de categoria, SEO canônico, dados estruturados NewsArticle/BreadcrumbList, robots, sitemap e news sitemap.
-- Artes de compartilhamento OG, feed e story, prévia/baixar/compartilhar, UTMs e registro anônimo de eventos.
+- Artes de compartilhamento OG, feed e story usam a imagem raster local da matéria quando disponível; prévia/baixar/compartilhar, UTMs e registro anônimo de eventos continuam conectados.
 - Newsletter com consentimento, double opt-in, descadastro, campanhas idempotentes e envio em lote via Resend; API administrativa e aba no painel.
 - Painel com indicadores editoriais, coleta, fontes, workflows, custos disponíveis, compartilhamentos e newsletter.
 - WF01 registra execuções; WF10 (newsletter) e WF13 (registro de falhas) têm exports versionados, ainda pendentes de importação/configuração no n8n.
