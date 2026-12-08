@@ -7,12 +7,12 @@ Data da verificação: 7 de dezembro de 2026.
 - A consulta às matérias públicas usa a API versionada com timeout de 5 segundos, até três tentativas para falhas temporárias, cache desativado e logs de resposta inválida/indisponibilidade.
 - Categorias consultam a API filtrando pelo slug; sitemap geral e sitemap de notícias usam a listagem paginada de matérias publicadas.
 - O código local passou por `npm run test:unit` (4/4), `npm run build:api` e `npm run build:web`.
-- Após o rebuild, API readiness, `/api/health`, `/noticias`, `/categoria/resultados`, `/robots.txt`, `/sitemap.xml`, `/news-sitemap.xml`, matéria, imagem otimizada e imagens OG/feed/story responderam `200`; as artes com mídia local foram inspecionadas visualmente. Builds API/web e schema Prisma passaram.
+- Na revalidação local, `http://localhost:4000/health/live`, `/health/ready` (com PostgreSQL `ok`) e `http://localhost:3000/api/health` responderam `200`. `/noticias`, as duas matérias publicadas, sitemaps geral e de notícias também responderam `200`; builds API/web e schema Prisma passaram.
 - A auditoria editorial encontrou uma foto externa sem licença registrada na matéria da Copinha Feminina. Ela foi substituída por arte individual do projeto, registrada como mídia própria (1672 × 941), com versão e evento de auditoria; página, card da lista e otimizador Next.js foram verificados sem a URL externa anterior.
 
 ## Conteúdo e limite de publicação
 
-- A leitura atual do banco registrou 2 matérias publicadas, 107 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
+- A leitura atual do banco registrou 2 matérias publicadas, 109 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
 - Apenas 4 pautas tinham duas fontes independentes e apenas 2 tinham alegações revisadas com evidência elegível; essas duas já têm artigos associados.
 - As quatro fontes monitoradas estão ativas; houve 248 coletas nas últimas 24 horas e nenhuma falha de coleta nesse período.
 - O site permanece com o conjunto atual de reportagens publicadas. Não foi seguro transformar a maioria das pautas em notícias: isso exigiria inventar detalhes, reaproveitar resumos de terceiros ou ignorar a revisão e o padrão editorial que o projeto exige.
