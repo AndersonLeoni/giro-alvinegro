@@ -7,6 +7,7 @@ import { writeAudit } from './audit.js';
 import { z } from 'zod';
 import { editorialDecision, weightedScore } from './evaluation-score.js';
 import { generateEditorialArtwork } from './editorial-artwork.js';
+import { classifyArticleCategories } from './article-categories.js';
 
 const promptVersion = 'editorial-ptbr-v2-visual-depth';
 const providerTimeoutMs = 9 * 60_000;
@@ -27,7 +28,7 @@ function slugify(value: string) {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 200) || 'materia';
 }
 
-export async function generateEditorialDraft(clusterId: string, actorId: string, idempotencyKey: string) {
+export async function generateEditorialDraft(clusterId: string, actorId: string | null, idempotencyKey: string) {
   if (!environment.GEMINI_API_KEY) throw new ApiError(503, 'AI_PROVIDER_NOT_CONFIGURED', 'Configure GEMINI_API_KEY no arquivo .env local para habilitar a geração');
   const previous = await prisma.aiGeneration.findUnique({ where: { idempotencyKey }, include: { article: { select: { id: true, slug: true, status: true, editorialScore: true } } } });
   if (previous) {
@@ -93,9 +94,6 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
       throw new ApiError(409, 'CLAIM_EVIDENCE_INCOMPLETE', 'Uma afirmação aprovada não tem evidência favorável suficiente');
     }
   }
-  const category = await prisma.category.findFirst({ where: { slug: cluster.topicKey ?? undefined, isActive: true }, select: { id: true, name: true } });
-  if (!category) throw new ApiError(409, 'CATEGORY_UNRESOLVED', 'A pauta não tem editoria ativa correspondente ao tema');
-
   const sources = nonDuplicate.map((raw) => ({ id: raw.id, sourceId: raw.sourceId, sourceName: raw.source.name, sourceType: raw.source.type, trustWeight: raw.source.trustWeight, title: raw.title, url: raw.canonicalUrl ?? raw.sourceUrl, publishedAt: raw.publishedAt?.toISOString() ?? null, excerpt: (raw.contentExcerpt ?? '').slice(0, 280) }));
   const claims = usableClaims.map((claim) => ({ id: claim.id, text: claim.text, classification: claim.classification, evidence: claim.evidence.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ stance, excerpt, rawArticle }) => ({ stance, excerpt: excerpt.slice(0, 280), sourceId: rawArticle.sourceId, sourceName: rawArticle.source.name, sourceType: rawArticle.source.type })) }));
   const input = { subject: cluster.subject, topic: cluster.topicKey, sources, claims };
@@ -114,6 +112,10 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
     const articleData = parsed.data;
     const validClaimIds = new Set(usableClaims.map(({ id }) => id));
     if (articleData.sections.some((section) => section.claimIds.some((id) => !validClaimIds.has(id)))) throw new Error('UNSUPPORTED_CLAIM_REFERENCE');
+    const categorySlugs = classifyArticleCategories(articleData.title, articleData.summary, cluster.subject, ...sources.map(({ title }) => title));
+    const categories = await prisma.category.findMany({ where: { slug: { in: categorySlugs }, isActive: true }, select: { id: true, slug: true, name: true } });
+    const category = categories.find(({ slug }) => slug === categorySlugs[0]);
+    if (!category || categories.length !== categorySlugs.length) throw new ApiError(409, 'CATEGORY_UNRESOLVED', 'A pauta não tem editoria ativa correspondente ao assunto');
     const editorialEvaluation = {
       ...articleData.evaluation,
       sourceReliability: Math.round(nonDuplicate.reduce((total, source) => total + source.source.trustWeight, 0) / nonDuplicate.length),
@@ -124,7 +126,7 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
     const content = [articleData.introduction, ...articleData.sections.map(({ heading, body }) => `## ${heading}\n\n${body}`), articleData.conclusion].join('\n\n');
     const articleWordCount = content.trim().split(/\s+/).length;
     if (articleWordCount < 260) throw new Error('ARTICLE_TOO_SHORT');
-    const artwork = await generateEditorialArtwork({ title: articleData.title, summary: articleData.summary, category: category.name }).catch(() => { throw new Error('IMAGE_PROVIDER_UNAVAILABLE'); });
+    const artwork = await generateEditorialArtwork({ title: articleData.title, summary: articleData.summary, category: categories.map(({ name }) => name).join(', ') }).catch(() => { throw new Error('IMAGE_PROVIDER_UNAVAILABLE'); });
     const autoPublish = decision === 'ELIGIBLE' && score >= 85 && sourceIds.size >= 2;
     const status = autoPublish ? 'SCHEDULED' : decision === 'ELIGIBLE' ? 'QUEUED' : decision === 'REPROCESS' ? 'EVALUATING' : 'QUARANTINED';
     const scheduledAt = autoPublish ? new Date(Date.now() + 30_000) : null;
@@ -134,6 +136,7 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
       const created = await tx.article.create({ data: {
         slug: `${slugify(articleData.title)}-${randomUUID().slice(0, 8)}`, title: articleData.title, subtitle: articleData.subtitle, summary: articleData.summary, content,
         status, scheduledAt, editorialScore: score, categoryId: category.id, storyClusterId: clusterId, heroMediaId: media.id, seoTitle: articleData.seo.title, seoDescription: articleData.seo.description, seoKeywords: articleData.seo.keywords,
+        categoryLinks: { create: categories.map((relatedCategory) => ({ categoryId: relatedCategory.id, isPrimary: relatedCategory.id === category.id })) },
         generations: { connect: { id: updatedGeneration.id } },
         versions: { create: { version: 1, title: articleData.title, subtitle: articleData.subtitle, summary: articleData.summary, content, changeReason: 'Geração editorial estruturada com Gemini' } },
         sources: { create: sources.map((source, index) => ({ rawArticleId: source.id, isPrimary: index === 0, attributionText: source.sourceName })) },

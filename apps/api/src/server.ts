@@ -20,6 +20,7 @@ import { pollDueRssSources } from './services/rss-ingestion.js';
 import { processPendingRawArticles } from './services/intelligence-engine.js';
 import { publishDueArticles } from './services/scheduled-publishing.js';
 import { processNewsletterDeliveryBatch } from './services/daily-newsletter.js';
+import { processAutomaticEditorialPipeline } from './services/automatic-editorial-pipeline.js';
 
 const app = Fastify({
   bodyLimit: 1_048_576,
@@ -97,6 +98,13 @@ if (environment.INGESTION_SCHEDULER === 'api') {
   ingestionTimer.unref();
 }
 
+const automaticEditorialTimer = setInterval(() => {
+  void processAutomaticEditorialPipeline(3).then((result) => {
+    if (result.reviewed || result.generated || result.skipped) app.log.info(result, 'Pipeline editorial automático executado');
+  }).catch((error: unknown) => app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao verificar pautas para publicação automática'));
+}, 60_000);
+automaticEditorialTimer.unref();
+
 const scheduledPublishingTimer = setInterval(() => {
   void publishDueArticles().then((result) => {
     if (result.published || result.quarantined) app.log.info(result, 'Processamento de publicação agendada concluído');
@@ -165,7 +173,7 @@ app.setErrorHandler((error: FastifyError, request, reply) => {
   return reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Não foi possível concluir a solicitação', requestId: request.id } });
 });
 
-app.addHook('onClose', async () => { if (ingestionTimer) clearInterval(ingestionTimer); clearInterval(scheduledPublishingTimer); await prisma.$disconnect(); });
+app.addHook('onClose', async () => { if (ingestionTimer) clearInterval(ingestionTimer); clearInterval(automaticEditorialTimer); clearInterval(scheduledPublishingTimer); await prisma.$disconnect(); });
 
 try {
   await app.listen({ host: environment.HOST, port: environment.PORT });

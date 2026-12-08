@@ -27,6 +27,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "admin:create": "npm run admin:create --workspace @giro-alvinegro/api",
+    "editorial:reindex-categories": "node --env-file=.env --import tsx apps/api/scripts/reindex-article-categories.ts",
     "test:unit": "node --experimental-strip-types --test apps/api/tests/core-quality.test.ts apps/web/tests/share-image.test.mts apps/web/tests/share-card-storage.test.mts"
   },
   "allowScripts": {

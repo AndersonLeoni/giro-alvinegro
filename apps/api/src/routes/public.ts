@@ -176,7 +176,7 @@ export async function publicRoutes(app: FastifyInstance) {
       where: {
         status: 'PUBLISHED',
         publishedAt: { not: null },
-        ...(category ? { categoryId: category.id } : {}),
+        ...(category ? { OR: [{ categoryId: category.id }, { categoryLinks: { some: { categoryId: category.id } } }] } : {}),
       },
       include: articleRelations,
       orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
@@ -230,7 +230,7 @@ export async function publicRoutes(app: FastifyInstance) {
       throw new ApiError(400, 'INVALID_CURSOR', 'Cursor inválido');
     }
     const articles = await prisma.article.findMany({
-      where: { categoryId: category.id, status: 'PUBLISHED', publishedAt: { not: null } },
+      where: { OR: [{ categoryId: category.id }, { categoryLinks: { some: { categoryId: category.id } } }], status: 'PUBLISHED', publishedAt: { not: null } },
       include: articleRelations,
       orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
       take: query.limit + 1,

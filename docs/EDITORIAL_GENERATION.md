@@ -21,9 +21,12 @@ O endpoint `POST /api/v1/admin/clusters/:id/generate-draft` gera uma reportagem 
 
 ## Operação
 
-1. Configure `GEMINI_API_KEY` no `.env` local; nunca o copie para `.env.example`, Dockerfile, logs ou Git.
-2. Na central `/admin`, abra **Pautas** e **Revisar alegações**. Consulte os links e trechos de cada fonte, classifique a afirmação e marque a postura que cada evidência realmente apresenta. A alteração é auditada; a classificação `INDEPENDENTLY_CORROBORATED` exige duas fontes independentes favoráveis.
-3. Ao salvar uma alegação elegível numa pauta com duas fontes independentes, a central inicia a geração automaticamente. Uma geração completa elegível já existente é reutilizada para evitar matérias duplicadas.
-4. O sistema publica automaticamente notas 85+ que passam por todos os gates. Notas menores ficam em avaliação/quarentena e precisam de novas evidências; não são publicadas por exceção manual do fluxo automático.
+1. A coleta agendada busca feeds cadastrados, elimina duplicatas e agrupa itens em pautas. Com `INGESTION_SCHEDULER=api` (padrão), esse trabalho roda dentro da API; a integração n8n é alternativa para quem configurar o scheduler externo.
+2. A cada minuto, a API tenta revisar automaticamente pautas recentes com pelo menos duas fontes independentes. O Gemini compara cada alegação aos títulos e trechos disponíveis nos feeds. Só evidência de confiança igual ou superior a 90 é considerada; a classificação e as decisões ficam registradas no histórico de auditoria.
+3. Quando a evidência permite uma classificação utilizável e não há conflito, a API gera a reportagem e a arte individual. Pautas com informação insuficiente, contradição, falha de geração ou sem mídia elegível ficam retidas para intervenção. Isso reduz a rotina manual, mas não promete publicar toda pauta: esse bloqueio evita transformar notícia fraca ou incompleta em fato.
+4. Nota 85+ com duas fontes independentes, alegação sustentada e imagem elegível é agendada para 30 segundos. O publicador revalida os critérios antes de exibi-la. Nota menor fica em avaliação ou quarentena; conflito ou falha de gate impede a publicação automática.
+5. Para operação normal, não é preciso abrir a central para aprovar cada matéria. Use **Pautas** e **Revisar alegações** apenas para acompanhar exceções e resolver itens que o sistema reteve. A chave Gemini deve estar configurada no ambiente da API; nunca a copie para `.env.example`, Dockerfile, logs ou Git.
+
+**Limite da revisão automática:** a classificação usa os trechos RSS armazenados e não visita/valida integralmente o conteúdo dos sites citados. Um trecho vago não deve ser tratado como confirmação; nesses casos a pauta permanece sem publicação automática e deve aguardar material suficiente.
 
 Consulte também [Intelligence Engine](INTELLIGENCE_ENGINE.md) e [Roadmap](ROADMAP.md).

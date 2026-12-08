@@ -480,6 +480,7 @@ model Category {
   parent      Category?   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
   children    Category[]  @relation("CategoryTree")
   articles    Article[]
+  articleLinks ArticleCategory[]
 
   @@index([isActive, sortOrder])
   @@map("categories")
@@ -537,6 +538,7 @@ model Article {
   createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   category          Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  categoryLinks     ArticleCategory[]
   storyCluster      StoryCluster?       @relation(fields: [storyClusterId], references: [id], onDelete: SetNull)
   heroMedia         MediaAsset?         @relation(fields: [heroMediaId], references: [id], onDelete: SetNull)
   versions          ArticleVersion[]
@@ -552,6 +554,20 @@ model Article {
   @@index([categoryId, status, publishedAt])
   @@index([storyClusterId])
   @@map("articles")
+}
+
+model ArticleCategory {
+  articleId  String   @map("article_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  article    Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, categoryId])
+  @@index([categoryId, articleId])
+  @@index([articleId, isPrimary])
+  @@map("article_categories")
 }
 
 model ArticleVersion {
