@@ -27,12 +27,13 @@ Dados de fixture devem ser claramente fictícios e nunca alimentar páginas púb
 
 ## Execução local em 7 de dezembro de 2026
 
-- `npm run test:unit`: aprovado, 6 testes, incluindo remetente de newsletter simples e com nome de exibição.
+- `npm run test:unit`: aprovado, 8 testes, incluindo remetente de newsletter simples e com nome de exibição, rasterização SVG segura para share cards e validação de caminhos locais.
 - `npm run test:semantic-clustering --workspace @giro-alvinegro/api`: aprovado com duas chamadas reais ao Gemini; embeddings de 768 dimensões persistidos e títulos semanticamente semelhantes agrupados acima do limiar de 0,82. Os registros fictícios de teste foram removidos.
 - `npm run db:validate`: aprovado.
 - `npm run build:api` e `npm run build:web`: aprovados.
 - Containers locais API, web, PostgreSQL e n8n: saudáveis após rebuild/recriação de API e web.
 - Smoke tests HTTP: API `http://localhost:4000/health/live` e `/health/ready` (PostgreSQL `ok`), portal `http://localhost:3000/api/health`, `/noticias`, `/categoria/resultados`, `/sitemap.xml`, `/news-sitemap.xml`, `/robots.txt`, os dois artigos publicados, imagem otimizada e artes OG/feed/story responderam `200`; uma arte horizontal, uma feed e uma story foram abertas para inspeção visual.
+- Após adicionar a rasterização SVG, `npm run build:web` e os 8 testes unitários passaram. Em servidor Next local na porta 3100, a matéria do Remo e os endpoints OG/feed/story/Open Graph responderam `200`, `image/png`, nas dimensões previstas; a arte horizontal foi inspecionada e não repetiu o placar/manchete já desenhados pela capa.
 - `/politica-editorial` e `/sobre` responderam `200`; a política informa explicitamente quando o e-mail de correções não foi configurado.
 - Integração/E2E automatizados, carga, auditoria de segurança e teste de restauração de backup continuam pendentes.
 - `docker compose -f docker-compose.production.yml config --quiet`: aprovado com valores temporários; não equivale a provisionar domínio nem executar o deploy.

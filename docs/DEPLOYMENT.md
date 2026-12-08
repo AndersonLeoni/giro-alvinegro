@@ -34,6 +34,37 @@ EDITORIAL_CONTACT_EMAIL=redacao@seudominio.com.br
 
 Gere segredos novos no próprio servidor; não reutilize senhas locais, tokens compartilhados em conversas ou valores deste exemplo. A chave Gemini pode ficar vazia até ser adicionada em canal seguro. Defina também um endereço real em `EDITORIAL_CONTACT_EMAIL` para pedidos públicos de correção. Para gerar os segredos, use `openssl rand -hex 64` para `JWT_SECRET`, `openssl rand -hex 32` para senhas e `openssl rand -base64 32` para `N8N_ENCRYPTION_KEY`.
 
+## Levar as matérias locais para produção
+
+Se quiser publicar as matérias atuais junto com o site, exporte o banco **antes** de iniciar a API de produção. O comando usa `docker cp` para preservar o arquivo binário no PowerShell:
+
+```powershell
+docker compose exec -T postgres pg_dump -U giro_app -d giro_app -Fc -f /tmp/giro-alvinegro.dump
+docker compose cp postgres:/tmp/giro-alvinegro.dump .\giro-alvinegro.dump
+docker compose exec -T postgres rm -f /tmp/giro-alvinegro.dump
+```
+
+O dump contém dados editoriais e hashes de contas. Guarde-o fora do Git, criptografe-o antes de transferir para o servidor e apague a cópia temporária depois da migração. A mídia versionada em `apps/web/public/images` acompanha o checkout; os registros de `media_assets` ficam no banco.
+
+Com `age` instalado nos dois ambientes, criptografe com uma senha que não será enviada junto com o arquivo e transfira o `.age` por SSH:
+
+```powershell
+age -p -o giro-alvinegro.dump.age giro-alvinegro.dump
+scp .\giro-alvinegro.dump.age usuario@servidor:/caminho/seguro/giro-alvinegro.dump.age
+```
+
+No servidor, descriptografe o arquivo em uma pasta restrita. Depois de configurar `.env.production`, inicialize somente o Postgres, envie o dump e restaure no banco recém-criado antes de iniciar API/web:
+
+```bash
+age -d -o ./giro-alvinegro.dump /caminho/seguro/giro-alvinegro.dump.age
+docker compose --env-file .env.production -f docker-compose.production.yml up -d postgres
+docker compose --env-file .env.production -f docker-compose.production.yml cp ./giro-alvinegro.dump postgres:/tmp/giro-alvinegro.dump
+docker compose --env-file .env.production -f docker-compose.production.yml exec -T postgres pg_restore -U giro_app -d giro_app --no-owner --no-acl --single-transaction --exit-on-error /tmp/giro-alvinegro.dump
+docker compose --env-file .env.production -f docker-compose.production.yml exec -T postgres rm -f /tmp/giro-alvinegro.dump
+```
+
+Depois inicie o restante com o comando de produção abaixo. O histórico de migrações segue no dump; a API aplica apenas as migrações ainda pendentes. Se optar por não importar o banco, inicie os serviços normalmente e crie a primeira conta admin. Ao importar, use a conta já existente e não rode `admin:create` novamente. As credenciais n8n devem ser recriadas no cofre da instância de produção; o banco do app não contém o banco do n8n.
+
 3. Valide a configuração e inicie os serviços:
 
 ```bash
