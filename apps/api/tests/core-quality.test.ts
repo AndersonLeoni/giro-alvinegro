@@ -2,6 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { classifyTopic, compareTitles, digestTitle, normalizeTitle, shouldClusterByEmbedding } from '../src/services/intelligence-text.ts';
 import { editorialDecision, weightedScore } from '../src/services/evaluation-score.ts';
+import { emailSenderSchema } from '../src/lib/email-sender.ts';
+
+test('aceita remetente de e-mail simples ou com nome de exibição', () => {
+  assert.equal(emailSenderSchema.parse('noticias@giroalvinegro.com.br'), 'noticias@giroalvinegro.com.br');
+  assert.equal(emailSenderSchema.parse('Giro Alvinegro <noticias@giroalvinegro.com.br>'), 'Giro Alvinegro <noticias@giroalvinegro.com.br>');
+  assert.equal(emailSenderSchema.parse('"Giro Alvinegro" <noticias@giroalvinegro.com.br>'), '"Giro Alvinegro" <noticias@giroalvinegro.com.br>');
+  assert.equal(emailSenderSchema.safeParse('Giro Alvinegro <inválido>').success, false);
+});
 
 test('normaliza acentos, pontuação e caixa antes de deduplicar títulos', () => {
   assert.equal(normalizeTitle('Vitória do Timão!'), 'vitoria do timao');

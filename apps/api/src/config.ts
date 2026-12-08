@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { emailSenderSchema } from './lib/email-sender.js';
 
 const environmentSchema = z.object({
   HOST: z.string().default('127.0.0.1'),
@@ -12,7 +13,7 @@ const environmentSchema = z.object({
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
   GEMINI_EMBEDDING_MODEL: z.string().trim().min(1).default('gemini-embedding-001'),
   RESEND_API_KEY: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.string().trim().min(1).optional()),
-  NEWSLETTER_FROM_EMAIL: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.string().trim().email().optional()),
+  NEWSLETTER_FROM_EMAIL: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, emailSenderSchema.optional()),
   SITE_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });

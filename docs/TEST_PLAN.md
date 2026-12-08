@@ -27,9 +27,11 @@ Dados de fixture devem ser claramente fictícios e nunca alimentar páginas púb
 
 ## Execução local em 7 de dezembro de 2026
 
-- `npm run test:unit`: aprovado, 5 testes.
+- `npm run test:unit`: aprovado, 6 testes, incluindo remetente de newsletter simples e com nome de exibição.
 - `npm run db:validate`: aprovado.
 - `npm run build:api` e `npm run build:web`: aprovados.
 - Containers locais API, web, PostgreSQL e n8n: saudáveis após rebuild/recriação de API e web.
 - Smoke tests HTTP: API `http://localhost:4000/health/live` e `/health/ready` (PostgreSQL `ok`), portal `http://localhost:3000/api/health`, `/noticias`, `/categoria/resultados`, `/sitemap.xml`, `/news-sitemap.xml`, `/robots.txt`, os dois artigos publicados, imagem otimizada e artes OG/feed/story responderam `200`; uma arte horizontal, uma feed e uma story foram abertas para inspeção visual.
 - Integração/E2E automatizados, carga, auditoria de segurança e teste de restauração de backup continuam pendentes.
+- `docker compose -f docker-compose.production.yml config --quiet`: aprovado com valores temporários; não equivale a provisionar domínio nem executar o deploy.
+- Configuração da API validada com `NEWSLETTER_FROM_EMAIL=Giro Alvinegro <noticias@giro.example>` sem exibir ou persistir segredos.
