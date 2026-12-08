@@ -1,6 +1,6 @@
 # Publicação em produção
 
-Este repositório agora inclui uma configuração de produção Docker Compose, com build otimizado do portal/API, migrações executadas antes da API, PostgreSQL privado, volumes persistentes e HTTPS automático pelo Caddy. Ela ainda precisa ser executada em um servidor e domínio reais; o endereço local não é público.
+Este repositório agora inclui uma configuração de produção Docker Compose, com build otimizado do portal/API, PostgreSQL 17 com pgvector, migrações executadas antes da API, volumes persistentes e HTTPS automático pelo Caddy. Ela ainda precisa ser executada em um servidor e domínio reais; o endereço local não é público.
 
 ## Antes de começar
 

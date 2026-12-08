@@ -9,7 +9,7 @@ Esta arquitetura organiza o produto em módulos independentes e entrega o portal
 - `apps/web`: Next.js, React, TypeScript, Tailwind CSS; páginas públicas renderizadas no servidor.
 - `apps/api`: Node.js, TypeScript, REST, validação Zod, autenticação administrativa.
 - `apps/editorial-worker`: processos assíncronos para ingestão, avaliação e geração.
-- `packages/database`: Prisma, PostgreSQL e extensões necessárias (pgvector quando a busca semântica entrar na Fase 6).
+- `packages/database`: Prisma, PostgreSQL e pgvector para embeddings e busca semântica na Fase 6.
 - `packages/shared`: tipos, schemas e utilitários sem regras de domínio duplicadas.
 - `packages/editorial-engine`: deduplicação, clusters, avaliação e políticas editoriais.
 - `packages/source-adapters`: interfaces e adaptadores de RSS/APIs autorizadas.

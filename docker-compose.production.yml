@@ -1,6 +1,9 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    build:
+      context: .
+      dockerfile: infrastructure/docker/postgres/Dockerfile
+    image: giro-alvinegro-postgres:17-pgvector
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-giro}
@@ -35,6 +38,7 @@ services:
       INGESTION_SCHEDULER: ${INGESTION_SCHEDULER:-api}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       NEWSLETTER_FROM_EMAIL: ${NEWSLETTER_FROM_EMAIL:-}
       SITE_PUBLIC_URL: ${SITE_URL:?Configure SITE_URL}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifyTopic, compareTitles, digestTitle, normalizeTitle } from '../src/services/intelligence-text.ts';
+import { classifyTopic, compareTitles, digestTitle, normalizeTitle, shouldClusterByEmbedding } from '../src/services/intelligence-text.ts';
 import { editorialDecision, weightedScore } from '../src/services/evaluation-score.ts';
 
 test('normaliza acentos, pontuação e caixa antes de deduplicar títulos', () => {
@@ -13,6 +13,13 @@ test('mede sobreposição sem stopwords e mantém pauta curta sem falso positivo
   assert.deepEqual(compareTitles('Corinthians vence Remo no Brasileirão', 'Remo perde para Corinthians no Brasileirão'), { score: 1, overlap: 2 });
   assert.deepEqual(compareTitles('e o de', 'a da'), { score: 0, overlap: 0 });
   assert.equal(compareTitles('Timão ganha', 'Corinthians vence').score, 0);
+});
+
+test('só usa similaridade semântica com score alto e entidade compartilhada', () => {
+  assert.equal(shouldClusterByEmbedding(0.82, 1), true);
+  assert.equal(shouldClusterByEmbedding(0.81, 4), false);
+  assert.equal(shouldClusterByEmbedding(0.94, 0), false);
+  assert.equal(shouldClusterByEmbedding(Number.NaN, 2), false);
 });
 
 test('classifica editorias com acentos no título', () => {

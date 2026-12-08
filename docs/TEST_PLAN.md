@@ -27,7 +27,7 @@ Dados de fixture devem ser claramente fictícios e nunca alimentar páginas púb
 
 ## Execução local em 7 de dezembro de 2026
 
-- `npm run test:unit`: aprovado, 4 testes.
+- `npm run test:unit`: aprovado, 5 testes.
 - `npm run db:validate`: aprovado.
 - `npm run build:api` e `npm run build:web`: aprovados.
 - Containers locais API, web, PostgreSQL e n8n: saudáveis após rebuild/recriação de API e web.

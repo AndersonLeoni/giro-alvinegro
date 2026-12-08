@@ -6,13 +6,13 @@ Data da verificação: 7 de dezembro de 2026.
 
 - A consulta às matérias públicas usa a API versionada com timeout de 5 segundos, até três tentativas para falhas temporárias, cache desativado e logs de resposta inválida/indisponibilidade.
 - Categorias consultam a API filtrando pelo slug; sitemap geral e sitemap de notícias usam a listagem paginada de matérias publicadas.
-- O código local passou por `npm run test:unit` (4/4), `npm run build:api` e `npm run build:web`.
+- O código local passou por `npm run test:unit` (5/5), `npm run db:validate`, `npm run build:api` e `npm run build:web`.
 - Na revalidação local, `http://localhost:4000/health/live`, `/health/ready` (com PostgreSQL `ok`) e `http://localhost:3000/api/health` responderam `200`. `/noticias`, as duas matérias publicadas, sitemaps geral e de notícias também responderam `200`; builds API/web e schema Prisma passaram.
 - A auditoria editorial encontrou uma foto externa sem licença registrada na matéria da Copinha Feminina. Ela foi substituída por arte individual do projeto, registrada como mídia própria (1672 × 941), com versão e evento de auditoria; página, card da lista e otimizador Next.js foram verificados sem a URL externa anterior.
 
 ## Conteúdo e limite de publicação
 
-- A leitura atual do banco registrou 2 matérias publicadas, 109 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
+- A leitura atual do banco registrou 2 matérias publicadas, 111 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
 - Apenas 4 pautas tinham duas fontes independentes e apenas 2 tinham alegações revisadas com evidência elegível; essas duas já têm artigos associados.
 - As quatro fontes monitoradas estão ativas; houve 248 coletas nas últimas 24 horas e nenhuma falha de coleta nesse período.
 - O site permanece com o conjunto atual de reportagens publicadas. Não foi seguro transformar a maioria das pautas em notícias: isso exigiria inventar detalhes, reaproveitar resumos de terceiros ou ignorar a revisão e o padrão editorial que o projeto exige.
@@ -26,6 +26,8 @@ Data da verificação: 7 de dezembro de 2026.
 - Newsletter com consentimento, double opt-in, descadastro, campanhas idempotentes e envio em lote via Resend; API administrativa e aba no painel.
 - Painel com indicadores editoriais, coleta, fontes, workflows, custos disponíveis, compartilhamentos e newsletter.
 - WF01 é o monitoramento de fontes e segue como único fluxo publicado. WF10 (`WF10 · Resumo diário do Timão`) e WF13 (`WF13 · Recuperação e registro de falhas`) estão importados no n8n local, mas inativos e sem credenciais. WF13 ainda precisa ser associado como Error Workflow do WF01; WF10 depende de Resend/remetente verificado e credencial Basic Auth.
+- O Intelligence Engine agora pode gerar embeddings Gemini de 768 dimensões, armazená-los em pgvector e consultar os vizinhos semânticos mais próximos por distância cosseno exata, com corte conservador; sem chave ou em falha, mantém o agrupamento lexical. Migração local, extensão e conexão do provedor foram verificadas; não foi executada indexação em massa dos clusters existentes.
+- O portal local foi validado com os serviços saudáveis; as rotas de prontidão da API e saúde do site retornaram `200`. Os testes automatizados seguem registrados em [TEST_PLAN.md](TEST_PLAN.md).
 
 ## Implantação: passo a passo
 

@@ -2,7 +2,7 @@
 
 ## Processamento
 
-Itens `DISCOVERED` entram no processador local a cada minuto ou podem ser processados manualmente pela API. O processador normaliza títulos, tenta detectar uma URL canônica já agrupada, compara títulos recentes e associa o item a uma pauta aberta ou monitorada dos últimos 72 horas. A similaridade Jaccard precisa ser de pelo menos 0,45 e ter dois tokens relevantes em comum. Pautas consultadas são limitadas a 250; cada comparação considera até 30 títulos recentes. Transações seriais e estados do item protegem reprocessamento concorrente.
+Itens `DISCOVERED` entram no processador local a cada minuto ou podem ser processados manualmente pela API. O processador normaliza títulos, tenta detectar uma URL canônica já agrupada e compara pautas abertas/monitoradas atualizadas nas últimas 72 horas. A comparação Jaccard (≥ 0,45 e dois tokens relevantes) permanece como fallback determinístico. Quando `GEMINI_API_KEY` está configurada, o processador também calcula embeddings de 768 dimensões com `GEMINI_EMBEDDING_MODEL`, persiste em pgvector e consulta os vizinhos mais próximos com distância cosseno. O agrupamento semântico requer similaridade ≥ 0,82 e ao menos uma entidade/token relevante compartilhado; sem embedding ou diante de falha do provedor, o agrupamento lexical continua funcionando. Pautas consultadas são limitadas a 250; cada comparação considera até 30 títulos recentes. Transações seriais e estados do item protegem reprocessamento concorrente.
 
 Uma pauta nova recebe o título original da primeira publicação e uma classificação temática heurística quando palavras-chave são reconhecidas. Os temas correspondem às editorias existentes. Sem correspondência suficiente, `topicKey` fica nulo.
 
@@ -14,7 +14,7 @@ Uma mesma URL canônica ou manchete normalizada idêntica encontrada em outra fo
 
 O motor cria uma alegação candidata a partir da manchete e registra como evidência a manchete ou o trecho RSS limitado, atribuído à fonte original. A postura inicial é `MENTIONS` e a classificação inicial é `UNVERIFIED`. Similaridade textual não decide se uma informação é verdadeira. Um editor pode vincular itens da mesma pauta à alegação, registrar postura `SUPPORTS`, `CONTRADICTS` ou `MENTIONS` por item e classificar como oficial, corroborada independentemente, atribuída, especulativa, conflitante ou não verificada; cada alteração é auditada. Corroboração exige duas fontes distintas favoráveis; conflito exige fontes distintas favorável e contrária; confirmação oficial exige fonte do tipo `OFFICIAL` favorável.
 
-Esta fase não extrai afirmações semânticas do corpo completo das matérias nem faz fact checking automático: as classificações continuam dependendo de revisão editorial. A Fase 7 acrescenta geração estruturada com Gemini usando somente evidências aprovadas e mantém a publicação bloqueada até revisão e aprovação explícitas.
+Esta fase ainda não extrai afirmações semânticas do corpo completo das matérias nem faz fact checking automático: as classificações continuam dependendo de revisão editorial. A geração estruturada usa somente evidências aprovadas; a publicação permanece sujeita aos gates de qualidade e evidência.
 
 ## Fontes de desenvolvimento
 

@@ -346,12 +346,26 @@ model RawArticle {
   articleSources ArticleSource[]
   entities       RawArticleEntity[]
   claimEvidence  ClaimEvidence[]
+  embeddings     RawArticleEmbedding[]
 
   @@unique([sourceId, canonicalUrl])
   @@index([status, fetchedAt])
   @@index([publishedAt])
   @@index([contentHash])
   @@map("raw_articles")
+}
+
+model RawArticleEmbedding {
+  rawArticleId String     @map("raw_article_id") @db.Uuid
+  embeddingModel String   @map("embedding_model") @db.VarChar(120)
+  dimensions    Int
+  embedding     Unsupported("vector(768)")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  rawArticle    RawArticle @relation(fields: [rawArticleId], references: [id], onDelete: Cascade)
+
+  @@id([rawArticleId, embeddingModel])
+  @@index([embeddingModel, dimensions])
+  @@map("raw_article_embeddings")
 }
 
 model Entity {

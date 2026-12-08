@@ -10,6 +10,7 @@ const environmentSchema = z.object({
   INGESTION_SCHEDULER: z.enum(['api', 'n8n']).default('api'),
   GEMINI_API_KEY: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.string().trim().min(1).optional()),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
+  GEMINI_EMBEDDING_MODEL: z.string().trim().min(1).default('gemini-embedding-001'),
   RESEND_API_KEY: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.string().trim().min(1).optional()),
   NEWSLETTER_FROM_EMAIL: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.string().trim().email().optional()),
   SITE_PUBLIC_URL: z.string().url().default('http://localhost:3000'),

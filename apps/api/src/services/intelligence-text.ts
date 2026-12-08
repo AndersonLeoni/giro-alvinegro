@@ -22,6 +22,10 @@ export function compareTitles(left: string, right: string) {
   return { score: overlap / (leftTokens.size + rightTokens.size - overlap), overlap };
 }
 
+export function shouldClusterByEmbedding(similarity: number | null | undefined, overlap: number) {
+  return typeof similarity === 'number' && Number.isFinite(similarity) && similarity >= 0.82 && overlap >= 1;
+}
+
 export function classifyTopic(title: string) {
   const value = normalizeTitle(title);
   const rules: Array<[string, RegExp]> = [

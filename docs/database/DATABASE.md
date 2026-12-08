@@ -12,7 +12,7 @@ PostgreSQL é a fonte de verdade; Prisma ORM 7 gerencia schema e migrações. Mo
 - `ShareCard` pertence a `Article`, chave idempotente `(article_id, format, template_version)`; `ShareEvent` guarda evento agregado/minimizado, sem identidade de quem compartilhou.
 - `NewsletterSubscriber`, `NewsletterCampaign`, `NewsletterDelivery`: consentimento, estado de confirmação, descadastro e resultado do envio. Tokens de confirmação/descadastro devem ser armazenados como hash.
 - `WorkflowExecution`, `SystemLog`, `SystemMetric`, `SeoMetric`: rastreabilidade operacional com retenção definida.
-- `Entity`, `RawArticleEntity`, `StoryClusterEntity`: entidades extraídas e vínculos estruturados; extração semântica e embeddings ficam para etapas posteriores.
+- `Entity`, `RawArticleEntity`, `StoryClusterEntity`: entidades extraídas e vínculos estruturados; extração semântica de alegações ainda está pendente.
 
 ## Regras de integridade
 
@@ -22,14 +22,14 @@ PostgreSQL é a fonte de verdade; Prisma ORM 7 gerencia schema e migrações. Mo
 - Índices para status/data, publicação, fonte/data de coleta, relações de cluster e consultas de newsletter.
 - Unicidade em chaves de idempotência para ingestão, publicação e geração de cards.
 - Restrições SQL cobrem notas/confianças de 0 a 100, similaridade de 0 a 1 e contadores/custos não negativos.
-- Embeddings em tabela/coluna vetorial com modelo e dimensão registrados, adicionados na Fase 6; migração habilita extensão só após validar suporte no ambiente.
+- `RawArticleEmbedding` armazena em pgvector um embedding de 768 dimensões por matéria bruta/modelo; a busca exata usa distância cosseno e considera os 300 vizinhos mais próximos. A versão do modelo e a dimensão ficam registradas. Um índice ANN poderá ser adicionado quando o volume justificar; na ingestão sem `GEMINI_API_KEY`, o processador continua com a comparação lexical.
 - Armazenar referência e trecho mínimo permitido de origem, não cópia integral de matérias protegidas.
 
 ## Migrações e retenção
 
 Migrações são versionadas e revisadas. Seeds contêm apenas categorias padrão e fontes inativas/identificadas como configuração, nunca notícias fictícias no portal. Retenção de logs, itens brutos e métricas será configurável, documentada e compatível com obrigações de privacidade; exclusão preserva auditoria minimizada quando necessário.
 
-O Prisma usa um banco shadow dedicado (`giro_app_shadow`) em desenvolvimento. A URL local fica em `SHADOW_DATABASE_URL`; o Compose cria esse banco quando inicializa um volume novo.
+O Prisma usa um banco shadow dedicado (`giro_app_shadow`) em desenvolvimento. A URL fica em `SHADOW_DATABASE_URL`; o Compose cria o banco e habilita pgvector nos dois bancos do aplicativo quando inicializa um volume novo. O shadow URL local usa o superusuário PostgreSQL porque o Prisma recria extensões durante `migrate dev`; `DATABASE_URL` continua usando o usuário restrito `giro_app`. Deploy executa `migrate deploy`, sem usar o shadow.
 
 ## Separação de acesso
 

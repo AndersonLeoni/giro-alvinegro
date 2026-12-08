@@ -1,7 +1,31 @@
 import { prisma } from '@giro-alvinegro/database';
+import type { Prisma } from '@giro-alvinegro/database';
+import { environment } from '../config.js';
 import { ApiError } from '../lib/errors.js';
-import { classifyTopic, compareTitles, digestTitle, normalizeTitle, titleTokens } from './intelligence-text.js';
+import { classifyTopic, compareTitles, digestTitle, normalizeTitle, shouldClusterByEmbedding, titleTokens } from './intelligence-text.js';
+import { embedRawArticle, embeddingDimensions } from './article-embeddings.js';
 const activeProcessing = new Set<string>();
+const semanticModel = environment.GEMINI_EMBEDDING_MODEL;
+
+async function findSemanticClusterScores(transaction: Prisma.TransactionClient, embedding: number[] | null, candidateIds: string[]) {
+  if (!embedding || !candidateIds.length) return new Map<string, number>();
+  const vectorText = `[${embedding.join(',')}]`;
+  const matches = await transaction.$queryRaw<Array<{ storyClusterId: string; similarity: number }>>`
+    WITH nearest AS (
+      SELECT raw_article_id, 1 - (embedding <=> ${vectorText}::vector) AS similarity
+      FROM raw_article_embeddings
+      WHERE embedding_model = ${semanticModel} AND dimensions = ${embeddingDimensions}
+      ORDER BY embedding <=> ${vectorText}::vector
+      LIMIT 300
+    )
+    SELECT ca.story_cluster_id AS "storyClusterId", MAX(nearest.similarity)::float AS similarity
+    FROM nearest
+    JOIN cluster_articles ca ON ca.raw_article_id = nearest.raw_article_id
+    WHERE ca.story_cluster_id = ANY(${candidateIds}::uuid[])
+    GROUP BY ca.story_cluster_id
+  `;
+  return new Map(matches.map(({ storyClusterId, similarity }) => [storyClusterId, similarity]));
+}
 
 function isSerializationConflict(error: unknown) {
   return Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'P2034');
@@ -11,6 +35,8 @@ export async function processRawArticle(rawArticleId: string) {
   if (activeProcessing.has(rawArticleId)) throw new ApiError(409, 'PROCESSING_IN_PROGRESS', 'Este item já está sendo processado');
   activeProcessing.add(rawArticleId);
   try {
+    const preview = await prisma.rawArticle.findUnique({ where: { id: rawArticleId }, select: { status: true, title: true, contentExcerpt: true } });
+    const articleEmbedding = preview?.status === 'DISCOVERED' ? await embedRawArticle(preview.title, preview.contentExcerpt) : null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         return await prisma.$transaction(async (transaction) => {
@@ -46,12 +72,18 @@ export async function processRawArticle(rawArticleId: string) {
               include: { rawArticles: { take: 30, orderBy: { assignedAt: 'desc' }, include: { rawArticle: { select: { title: true, status: true } } } } },
               orderBy: { lastUpdatedAt: 'desc' }, take: 250,
             });
+            const semanticScores = await findSemanticClusterScores(transaction, articleEmbedding, candidates.map(({ id }) => id));
             let best: { id: string; score: number; exactHeadline: boolean } | null = null;
             for (const candidate of candidates) {
-              const score = Math.max(0, ...candidate.rawArticles.map(({ rawArticle: existing }) => compareTitles(raw.title, existing.title).score));
+              const comparisons = candidate.rawArticles.map(({ rawArticle: existing }) => compareTitles(raw.title, existing.title));
+              const lexicalScore = Math.max(0, ...comparisons.map(({ score }) => score));
               const overlap = Math.max(0, ...candidate.rawArticles.map(({ rawArticle: existing }) => compareTitles(raw.title, existing.title).overlap));
+              const semanticScore = semanticScores.get(candidate.id) ?? null;
+              const score = Math.max(lexicalScore, semanticScore ?? 0);
               const exactHeadline = candidate.rawArticles.some(({ rawArticle: existing }) => existing.status !== 'DUPLICATE' && normalizeTitle(existing.title) === normalizeTitle(raw.title));
-              if ((score >= 0.45 && overlap >= 2 || exactHeadline) && (!best || score > best.score || score === best.score && exactHeadline && !best.exactHeadline)) best = { id: candidate.id, score, exactHeadline };
+              const matchesLexically = lexicalScore >= 0.45 && overlap >= 2;
+              const matchesSemantically = shouldClusterByEmbedding(semanticScore, overlap);
+              if ((matchesLexically || matchesSemantically || exactHeadline) && (!best || score > best.score || score === best.score && exactHeadline && !best.exactHeadline)) best = { id: candidate.id, score, exactHeadline };
             }
             if (best) { clusterId = best.id; similarity = best.score; isDuplicate = best.exactHeadline; }
           }
@@ -69,6 +101,13 @@ export async function processRawArticle(rawArticleId: string) {
           if (changed.count !== 1) throw Object.assign(new Error('ALREADY_PROCESSED'), { code: 'P2034' });
 
           await transaction.clusterArticle.create({ data: { storyClusterId: clusterId, rawArticleId: raw.id, similarity } });
+          if (articleEmbedding) {
+            await transaction.$executeRaw`
+              INSERT INTO raw_article_embeddings (raw_article_id, embedding_model, dimensions, embedding)
+              VALUES (${raw.id}::uuid, ${semanticModel}, ${embeddingDimensions}, ${`[${articleEmbedding.join(',')}]`}::vector)
+              ON CONFLICT (raw_article_id, embedding_model) DO NOTHING
+            `;
+          }
           const normalizedHash = digestTitle(raw.title);
           const claim = await transaction.factClaim.upsert({
             where: { storyClusterId_normalizedHash: { storyClusterId: clusterId, normalizedHash } },
