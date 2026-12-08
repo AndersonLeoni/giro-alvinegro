@@ -21,7 +21,9 @@ Data da verificação: 7 de dezembro de 2026.
 
 ## Funcionalidades entregues em código
 
-- Rotas públicas de categoria, SEO canônico, dados estruturados NewsArticle/BreadcrumbList, robots, sitemap e news sitemap.
+- Rotas públicas de categoria, SEO canônico, dados estruturados Organization/NewsArticle/BreadcrumbList, robots, sitemap e news sitemap.
+- A política editorial está acessível em `/politica-editorial`; a página “Sobre” foi atualizada. O canal de correções aparece como pendência pública até que o operador defina `EDITORIAL_CONTACT_EMAIL`.
+- Schema Organization global confirmado no layout; a página pública de política editorial foi publicada e a página “Sobre” deixou de informar incorretamente que o portal ainda não publica matérias. O endereço de correções está previsto em `EDITORIAL_CONTACT_EMAIL` e precisa ser preenchido antes do lançamento.
 - Artes de compartilhamento OG, feed e story usam a imagem raster local da matéria quando disponível; prévia/baixar/compartilhar, UTMs e registro anônimo de eventos continuam conectados.
 - Newsletter com consentimento, double opt-in, descadastro, campanhas idempotentes e envio em lote via Resend; API administrativa e aba no painel.
 - Painel com indicadores editoriais, coleta, fontes, workflows, custos disponíveis, compartilhamentos e newsletter.
@@ -35,7 +37,7 @@ Data da verificação: 7 de dezembro de 2026.
 
 1. Provisionar VPS Linux com Docker Compose v2, domínio e DNS para `@` e `n8n`; liberar TCP 80/443 e SSH.
 2. No servidor, clonar `https://github.com/AndersonLeoni/giro-alvinegro` e entrar na pasta do projeto.
-3. Criar `.env.production` a partir dos campos de [DEPLOYMENT.md](DEPLOYMENT.md), gerar senhas/chaves inéditas no próprio host e nunca adicionar esse arquivo ao Git. Incluir os valores de produção de `SITE_DOMAIN`, `SITE_URL`, PostgreSQL, `JWT_SECRET`, `N8N_ENCRYPTION_KEY`, Gemini quando desejado, `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL` e `SITE_PUBLIC_URL`.
+3. Criar `.env.production` a partir dos campos de [DEPLOYMENT.md](DEPLOYMENT.md), gerar senhas/chaves inéditas no próprio host e nunca adicionar esse arquivo ao Git. Incluir os valores de produção de `SITE_DOMAIN`, `SITE_URL`, PostgreSQL, `JWT_SECRET`, `N8N_ENCRYPTION_KEY`, `EDITORIAL_CONTACT_EMAIL`, Gemini quando desejado, `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL` e `SITE_PUBLIC_URL`.
 4. Validar e iniciar: `docker compose --env-file .env.production -f docker-compose.production.yml config` e depois `docker compose --env-file .env.production -f docker-compose.production.yml up -d --build`.
 5. Acompanhar `ps` e logs; criar admin com `docker compose --env-file .env.production -f docker-compose.production.yml exec api npm run admin:create`.
 6. Validar HTTPS e páginas, registrar/verificar Search Console e analytics se desejado. Conferir os WF10 e WF13 já importados no n8n; importar WF01 conforme [WORKFLOWS.md](workflows/WORKFLOWS.md) apenas se for substituir o agendamento da API. Configurar credenciais e ativar somente após teste, sem duplicar agendamentos.
@@ -45,6 +47,7 @@ Data da verificação: 7 de dezembro de 2026.
 
 - O portal não está público: faltam domínio, VPS, DNS e execução do deploy.
 - Newsletter exige chave Resend, remetente verificado, SPF/DKIM/DMARC e canal de contato editorial real na política de privacidade. Até isso, não divulgar o cadastro nem disparar campanhas.
+- Definir e verificar `EDITORIAL_CONTACT_EMAIL`; sem ele, a política editorial informa que o canal de correções ainda não foi configurado.
 - Search Console e Analytics exigem propriedade/IDs; visitas e telemetria de aberturas/cliques também dependem das integrações apropriadas.
 - WF10 e WF13 estão importados localmente, mas precisam de credenciais e testes antes de qualquer ativação; WF10 depende de Resend/remetente autenticado, e WF13 precisa de `workflows:write` e associação ao WF01. WF13 ainda registra falhas, mas não automatiza retry. WF01 só deve ser importado/ativado se substituir o agendamento da API.
 - Suíte de integração/E2E/carga, auditoria de segurança, backup/restauração, licenças de imagens e validação final em domínio real seguem pendentes.

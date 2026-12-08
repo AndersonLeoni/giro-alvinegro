@@ -26,6 +26,7 @@ services:
       dockerfile: Dockerfile.production
       args:
         NEXT_PUBLIC_SITE_URL: ${SITE_URL:?Configure SITE_URL}
+        NEXT_PUBLIC_EDITORIAL_CONTACT_EMAIL: ${EDITORIAL_CONTACT_EMAIL:-}
     image: giro-alvinegro:production
     restart: unless-stopped
     command: ["sh", "-c", "npm run db:deploy && npm run start --workspace @giro-alvinegro/api"]
@@ -61,6 +62,7 @@ services:
       dockerfile: Dockerfile.production
       args:
         NEXT_PUBLIC_SITE_URL: ${SITE_URL:?Configure SITE_URL}
+        NEXT_PUBLIC_EDITORIAL_CONTACT_EMAIL: ${EDITORIAL_CONTACT_EMAIL:-}
     image: giro-alvinegro:production
     restart: unless-stopped
     command: ["npm", "run", "start", "--workspace", "@giro-alvinegro/web"]

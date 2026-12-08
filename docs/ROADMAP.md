@@ -15,7 +15,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 | 8 | Publicação | Publicação, atualização, agendamento, idempotência e acompanhamento operacional | Implementada no backend/painel; WF01 registra início e sucesso e segue como único fluxo publicado no n8n local; WF13 foi importado, mas precisa de credencial, associação ao WF01 e teste |
 | 9 | Share Cards | Templates e três formatos, metadados, UTMs e eventos | Implementada em código: OG 1200×630, feed 1080×1350, story 1080×1920, prévia, download, compartilhamento, UTMs e eventos anonimizados; mídia raster local licenciada/própria compõe os três formatos. Rasterização de SVGs e armazenamento de longa duração ainda pendem |
 | 10 | Newsletter | Consentimento, double opt-in, envio e descadastro | Implementada em código com confirmação, descadastro, campanhas idempotentes e envio em lotes via Resend; WF10 importado e inativo no n8n local; depende de chave, remetente verificado, DNS e credencial antes de enviar |
-| 11 | SEO e analytics | Metadados, sitemaps, dados estruturados e integrações configuradas | SEO técnico implementado: metadados canônicos, NewsArticle/BreadcrumbList, robots, sitemap geral e news sitemap; Search Console/Analytics ainda dependem dos IDs e validação de propriedade |
+| 11 | SEO e analytics | Metadados, sitemaps, dados estruturados e integrações configuradas | SEO técnico implementado: metadados canônicos, Organization/NewsArticle/BreadcrumbList, robots, sitemap geral e news sitemap; Search Console/Analytics ainda dependem dos IDs e validação de propriedade |
 | 12 | Dashboard | Operação editorial, fontes, execuções, compartilhamento e métricas | Visão geral, workflows, compartilhamentos e newsletter conectados a métricas disponíveis; visitas e telemetria de entrega/cliques exigem integrações externas e webhooks |
 | 13 | Validação | Testes unitários, integração, E2E, carga, segurança e recuperação | Parcial: 6 testes unitários, teste integrado real de agrupamento Gemini/pgvector, validação Prisma, builds API/web, migração, Compose local/produção e smoke HTTP passaram. E2E, carga, auditoria de segurança e restauração de backup ainda pendem |
 | 14 | Implantação | Domínio, HTTPS, backups, monitoração e deploy documentado | Compose de produção, Caddy/TLS e guia documentados; site permanece local. Domínio/VPS, segredos de produção, backup/restauração e execução do deploy dependem do operador |
@@ -27,6 +27,7 @@ Escopo organizado conforme o documento mestre. Cada fase tem critérios de saíd
 - Revisão de permissões/termos das fontes antes de ativar cada adaptador.
 - Licença ou autorização de imagens antes de usá-las em conteúdo publicado.
 - Newsletter requer chave Resend e remetente/domínio verificados; o cadastro não deve ser anunciado até essa configuração e o canal de contato editorial da política de privacidade estarem definidos.
+- A política editorial está publicada; `EDITORIAL_CONTACT_EMAIL` precisa apontar para uma caixa monitorada antes do lançamento para receber correções e contatos.
 - Não gerar/publicar notícias em massa a partir de pautas: cada matéria deve cumprir evidências, revisão e padrão editorial.
 - Capas originais do Giro são registradas como mídia própria; imagens externas exigem licença e URL pública registradas no ativo de mídia.
 

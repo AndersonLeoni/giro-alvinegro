@@ -29,9 +29,10 @@ INGESTION_SCHEDULER=api
 RESEND_API_KEY=
 NEWSLETTER_FROM_EMAIL=Giro Alvinegro <noticias@seudominio.com.br>
 SITE_PUBLIC_URL=https://seudominio.com.br
+EDITORIAL_CONTACT_EMAIL=redacao@seudominio.com.br
 ```
 
-Gere segredos novos no próprio servidor; não reutilize senhas locais, tokens compartilhados em conversas ou valores deste exemplo. A chave Gemini pode ficar vazia até ser adicionada em canal seguro. Para gerar os segredos, use `openssl rand -hex 64` para `JWT_SECRET`, `openssl rand -hex 32` para senhas e `openssl rand -base64 32` para `N8N_ENCRYPTION_KEY`.
+Gere segredos novos no próprio servidor; não reutilize senhas locais, tokens compartilhados em conversas ou valores deste exemplo. A chave Gemini pode ficar vazia até ser adicionada em canal seguro. Defina também um endereço real em `EDITORIAL_CONTACT_EMAIL` para pedidos públicos de correção. Para gerar os segredos, use `openssl rand -hex 64` para `JWT_SECRET`, `openssl rand -hex 32` para senhas e `openssl rand -base64 32` para `N8N_ENCRYPTION_KEY`.
 
 3. Valide a configuração e inicie os serviços:
 

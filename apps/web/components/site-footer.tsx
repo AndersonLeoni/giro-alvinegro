@@ -21,6 +21,7 @@ export function SiteFooter() {
           <span>Feito para quem vive o Timão.</span>
           <Link href="/admin">Área editorial <span aria-hidden="true">↗</span></Link>
           <Link href="/sobre">Sobre o projeto <span aria-hidden="true">↗</span></Link>
+          <Link href="/politica-editorial">Política editorial <span aria-hidden="true">↗</span></Link>
           <Link href="/privacidade">Privacidade <span aria-hidden="true">↗</span></Link>
         </div>
       </div>
