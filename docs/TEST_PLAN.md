@@ -28,6 +28,7 @@ Dados de fixture devem ser claramente fictícios e nunca alimentar páginas púb
 ## Execução local em 7 de dezembro de 2026
 
 - `npm run test:unit`: aprovado, 6 testes, incluindo remetente de newsletter simples e com nome de exibição.
+- `npm run test:semantic-clustering --workspace @giro-alvinegro/api`: aprovado com duas chamadas reais ao Gemini; embeddings de 768 dimensões persistidos e títulos semanticamente semelhantes agrupados acima do limiar de 0,82. Os registros fictícios de teste foram removidos.
 - `npm run db:validate`: aprovado.
 - `npm run build:api` e `npm run build:web`: aprovados.
 - Containers locais API, web, PostgreSQL e n8n: saudáveis após rebuild/recriação de API e web.

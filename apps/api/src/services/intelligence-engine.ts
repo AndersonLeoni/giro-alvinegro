@@ -68,7 +68,11 @@ export async function processRawArticle(rawArticleId: string) {
 
           if (!clusterId) {
             const candidates = await transaction.storyCluster.findMany({
-              where: { status: { in: ['OPEN', 'MONITORING'] }, lastUpdatedAt: { gte: new Date(Date.now() - 72 * 60 * 60_000) }, ...(topicKey ? { OR: [{ topicKey }, { topicKey: null }] } : { topicKey: null }) },
+              where: {
+                status: { in: ['OPEN', 'MONITORING'] },
+                lastUpdatedAt: { gte: new Date(Date.now() - 72 * 60 * 60_000) },
+                ...(!articleEmbedding ? (topicKey ? { OR: [{ topicKey }, { topicKey: null }] } : { topicKey: null }) : {}),
+              },
               include: { rawArticles: { take: 30, orderBy: { assignedAt: 'desc' }, include: { rawArticle: { select: { title: true, status: true } } } } },
               orderBy: { lastUpdatedAt: 'desc' }, take: 250,
             });
