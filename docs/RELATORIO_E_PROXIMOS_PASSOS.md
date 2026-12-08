@@ -13,8 +13,8 @@ Data da verificação: 7 de dezembro de 2026.
 ## Conteúdo e limite de publicação
 
 - A leitura atual do banco registrou 2 matérias publicadas, 111 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
-- Apenas 4 pautas tinham duas fontes independentes e apenas 2 tinham alegações revisadas com evidência elegível; essas duas já têm artigos associados.
-- As quatro fontes monitoradas estão ativas; houve 248 coletas nas últimas 24 horas e nenhuma falha de coleta nesse período.
+- Seis pautas abertas têm pelo menos duas fontes; duas têm alegações revisadas com evidência elegível e ambas já têm artigos associados. As quatro pautas restantes com múltiplas fontes continuam sem alegações revisadas favoravelmente.
+- As quatro fontes monitoradas estão ativas; houve 248 coletas nas últimas 24 horas e nenhuma falha. Gazeta Esportiva retornou 9 itens e Central do Timão 17; os feeds do GE e UOL retornaram zero itens nas 62 coletas de cada fonte. Portanto, o ambiente tem duas fontes produtivas nesse período, não quatro.
 - O site permanece com o conjunto atual de reportagens publicadas. Não foi seguro transformar a maioria das pautas em notícias: isso exigiria inventar detalhes, reaproveitar resumos de terceiros ou ignorar a revisão e o padrão editorial que o projeto exige.
 - Para ampliar a capa, siga processando novas coletas e transforme cada pauta que atingir os requisitos em rascunho editorial; depois revise imagem/arte, conteúdo substancial e fontes e publique pelo painel.
 - Todos os artigos públicos agora têm imagem individual registrada. A ilustração criada para a matéria feminina está em `apps/web/public/images/articles/corinthians-fluminense-copinha-2026.png`; ao migrar o conteúdo local, preservar também os registros de `media_assets` no banco.
