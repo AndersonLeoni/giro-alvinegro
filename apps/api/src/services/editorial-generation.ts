@@ -36,6 +36,15 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
     return { data: { generationId: previous.id, article: previous.article, reused: true } };
   }
 
+  const existingCompleted = await prisma.aiGeneration.findFirst({
+    where: { purpose: 'EDITORIAL_GENERATION', status: 'COMPLETED', inputMetadata: { path: ['clusterId'], equals: clusterId } },
+    orderBy: { createdAt: 'desc' },
+    include: { article: { select: { id: true, slug: true, status: true, editorialScore: true } } },
+  });
+  if (existingCompleted?.article && ['QUEUED', 'SCHEDULED', 'PUBLISHED'].includes(existingCompleted.article.status)) {
+    return { data: { generationId: existingCompleted.id, article: existingCompleted.article, reused: true } };
+  }
+
   const running = await prisma.aiGeneration.findFirst({
     where: { purpose: 'EDITORIAL_GENERATION', status: 'RUNNING', inputMetadata: { path: ['clusterId'], equals: clusterId } },
     orderBy: { createdAt: 'desc' },
@@ -111,15 +120,17 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
     };
     const score = weightedScore(editorialEvaluation);
     const decision = editorialDecision(score);
-    const status = decision === 'ELIGIBLE' ? 'QUEUED' : decision === 'REPROCESS' ? 'EVALUATING' : 'QUARANTINED';
     const content = [articleData.introduction, ...articleData.sections.map(({ heading, body }) => `## ${heading}\n\n${body}`), articleData.conclusion].join('\n\n');
     const articleWordCount = content.trim().split(/\s+/).length;
     if (articleWordCount < 260) throw new Error('ARTICLE_TOO_SHORT');
+    const autoPublish = decision === 'ELIGIBLE' && score >= 85 && sourceIds.size >= 2;
+    const status = autoPublish ? 'SCHEDULED' : decision === 'ELIGIBLE' ? 'QUEUED' : decision === 'REPROCESS' ? 'EVALUATING' : 'QUARANTINED';
+    const scheduledAt = autoPublish ? new Date(Date.now() + 30_000) : null;
     const article = await prisma.$transaction(async (tx) => {
       const updatedGeneration = await tx.aiGeneration.update({ where: { id: generation.id }, data: { status: 'COMPLETED', output: articleData, promptTokens: response.usageMetadata?.promptTokenCount ?? null, completionTokens: response.usageMetadata?.candidatesTokenCount ?? null } });
       const created = await tx.article.create({ data: {
         slug: `${slugify(articleData.title)}-${randomUUID().slice(0, 8)}`, title: articleData.title, subtitle: articleData.subtitle, summary: articleData.summary, content,
-        status, editorialScore: score, categoryId: category.id, storyClusterId: clusterId, seoTitle: articleData.seo.title, seoDescription: articleData.seo.description, seoKeywords: articleData.seo.keywords,
+        status, scheduledAt, editorialScore: score, categoryId: category.id, storyClusterId: clusterId, seoTitle: articleData.seo.title, seoDescription: articleData.seo.description, seoKeywords: articleData.seo.keywords,
         generations: { connect: { id: updatedGeneration.id } },
         versions: { create: { version: 1, title: articleData.title, subtitle: articleData.subtitle, summary: articleData.summary, content, changeReason: 'Geração editorial estruturada com Gemini' } },
         sources: { create: sources.map((source, index) => ({ rawArticleId: source.id, isPrimary: index === 0, attributionText: source.sourceName })) },
@@ -131,6 +142,7 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
       }
       await tx.editorialEvaluation.create({ data: { articleId: created.id, aiGenerationId: updatedGeneration.id, ...editorialEvaluation, totalScore: score, decision, blockingReasons: [] } });
       await writeAudit(tx, { actorId, action: 'article.editorial.generated', targetType: 'article', targetId: created.id, metadata: { clusterId, generationId: generation.id, score, decision } });
+      if (autoPublish) await writeAudit(tx, { actorId: null, action: 'article.auto_publish.scheduled', targetType: 'article', targetId: created.id, metadata: { score, sourceCount: sourceIds.size, wordCount: articleWordCount, scheduledAt: scheduledAt!.toISOString(), rule: 'eligible_85_plus_two_independent_sources' } });
       return created;
     });
     return { data: { generationId: generation.id, article, score, decision, reused: false } };

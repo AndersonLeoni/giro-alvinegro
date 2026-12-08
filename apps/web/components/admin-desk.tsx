@@ -246,8 +246,8 @@ export function AdminDesk() {
   async function generateDraft(cluster: Cluster) {
     setBusy(true); setError(''); setNotice('A geração com o Gemini pode levar alguns minutos. Aguarde o resultado antes de tentar novamente.');
     try {
-      await adminRequest(`clusters/${cluster.id}/generate-draft`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:draft:${cluster.id}:${crypto.randomUUID()}` } });
-      setNotice('Rascunho gerado. Ele aparecerá na fila de matérias para revisão.'); setView('articles'); await refresh();
+      const { payload } = await adminRequest<{ article: { status: string } }>(`clusters/${cluster.id}/generate-draft`, { method: 'POST', headers: { 'Idempotency-Key': `admin-ui:draft:${cluster.id}:${crypto.randomUUID()}` } });
+      setNotice(payload.data.article.status === 'SCHEDULED' ? 'Matéria aprovada pelos critérios editoriais; publicação automática iniciada.' : 'Matéria gerada. Ela seguirá para avaliação ou quarentena conforme as evidências e a nota editorial.'); setView('articles'); await refresh();
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
@@ -280,14 +280,24 @@ export function AdminDesk() {
     if (!draft) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      await adminRequest(`clusters/${reviewCluster.id}/claims/${claimId}`, {
+      const { payload } = await adminRequest<{ classification: ClaimClassification; evidence: Array<{ rawArticleId: string; stance: EvidenceStance }>; reviewNotice: string | null }>(`clusters/${reviewCluster.id}/claims/${claimId}`, {
         method: 'PATCH',
         body: JSON.stringify({
           classification: draft.classification,
           evidence: Object.entries(draft.stances).map(([rawArticleId, stance]) => ({ rawArticleId, stance })),
         }),
       });
-      setNotice('Revisão da afirmação salva e registrada no histórico editorial.');
+      setClaimDrafts((current) => ({ ...current, [claimId]: { ...current[claimId], classification: payload.data.classification } }));
+      setReviewCluster((current) => current ? ({ ...current, claims: current.claims.map((claim) => claim.id === claimId ? { ...claim, classification: payload.data.classification, evidence: payload.data.evidence } : claim) }) : current);
+      setNotice(payload.data.reviewNotice ?? 'Revisão salva. Iniciando automaticamente a geração editorial.');
+      if (!payload.data.reviewNotice && ['OFFICIAL', 'INDEPENDENTLY_CORROBORATED', 'ATTRIBUTED'].includes(payload.data.classification) && reviewCluster.independentSourceCount >= 2) {
+        const { payload: generation } = await adminRequest<{ article: { status: string }; reused?: boolean }>(`clusters/${reviewCluster.id}/generate-draft`, {
+          method: 'POST',
+          headers: { 'Idempotency-Key': `admin-ui:auto-draft:${reviewCluster.id}:${crypto.randomUUID()}` },
+        });
+        setNotice(generation.data.article.status === 'SCHEDULED' ? 'Revisão salva. A matéria passou pelos critérios e sua publicação automática foi iniciada.' : generation.data.reused ? 'Revisão salva. A matéria já está na fila editorial.' : 'Revisão salva. A matéria foi gerada e seguirá para avaliação editorial.');
+        setView('articles');
+      }
       await refresh();
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }

@@ -18,13 +18,38 @@ export async function publishDueArticles(limit = 50): Promise<{ published: numbe
         include: {
           evaluations: { orderBy: { createdAt: 'desc' }, take: 1 },
           sources: { include: { rawArticle: { select: { sourceId: true, status: true } } } },
+          storyCluster: {
+            include: {
+              claims: {
+                include: {
+                  evidence: {
+                    include: {
+                      rawArticle: {
+                        select: { sourceId: true, status: true, source: { select: { type: true } } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       });
       if (!article || article.status !== 'SCHEDULED' || !article.scheduledAt || article.scheduledAt > now) return null;
 
       const evaluation = article.evaluations[0];
       const independentSourceCount = new Set(article.sources.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => rawArticle.sourceId)).size;
-      const eligible = Boolean(evaluation && evaluation.decision === 'ELIGIBLE' && evaluation.totalScore >= 85 && independentSourceCount >= 2);
+      const claims = article.storyCluster?.claims ?? [];
+      const hasConflict = claims.some(({ classification }) => classification === 'CONFLICTING');
+      const hasSupportedReviewedClaim = claims.some((claim) => {
+        if (!['OFFICIAL', 'INDEPENDENTLY_CORROBORATED', 'ATTRIBUTED'].includes(claim.classification)) return false;
+        const supportingEvidence = claim.evidence.filter(({ stance, rawArticle }) => stance === 'SUPPORTS' && rawArticle.status !== 'DUPLICATE');
+        const supportingSources = new Set(supportingEvidence.map(({ rawArticle }) => rawArticle.sourceId));
+        if (claim.classification === 'INDEPENDENTLY_CORROBORATED') return supportingSources.size >= 2;
+        if (claim.classification === 'OFFICIAL') return supportingEvidence.some(({ rawArticle }) => rawArticle.source.type === 'OFFICIAL');
+        return supportingSources.size >= 1;
+      });
+      const eligible = Boolean(evaluation && evaluation.decision === 'ELIGIBLE' && evaluation.totalScore >= 85 && independentSourceCount >= 2 && !hasConflict && hasSupportedReviewedClaim);
       const nextStatus = eligible ? 'PUBLISHED' : 'QUARANTINED';
       const key = `scheduled-publication:${article.id}:${article.version}`;
       const changed = await transaction.article.updateMany({

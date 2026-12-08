@@ -127,9 +127,22 @@ export async function adminIntelligenceRoutes(app: FastifyInstance) {
       if (evidenceRawArticleIds.length !== evidenceUpdates.length) throw new ApiError(400, 'DUPLICATE_EVIDENCE', 'Cada item pode aparecer uma vez na revisão');
       const linkedArticles = evidenceRawArticleIds.length ? await transaction.rawArticle.findMany({
         where: { id: { in: evidenceRawArticleIds }, clusters: { some: { storyClusterId: id } } },
-        select: { id: true, title: true, contentExcerpt: true },
+        select: { id: true, title: true, contentExcerpt: true, sourceId: true, status: true, source: { select: { type: true } } },
       }) : [];
       if (linkedArticles.length !== evidenceRawArticleIds.length) throw new ApiError(400, 'INVALID_EVIDENCE', 'Vincule evidências que já pertencem a esta pauta');
+
+      const existingEvidence = await transaction.claimEvidence.findMany({ where: { factClaimId: claimId }, select: { rawArticleId: true, stance: true } });
+      const proposedEvidence = new Map(existingEvidence.map((item) => [item.rawArticleId, item.stance]));
+      for (const item of evidenceUpdates) proposedEvidence.set(item.rawArticleId, item.stance);
+      const evidenceById = new Map(linkedArticles.map((article) => [article.id, article]));
+      const supports = [...proposedEvidence].filter(([rawArticleId, stance]) => stance === 'SUPPORTS' && evidenceById.get(rawArticleId)?.status !== 'DUPLICATE');
+      const supportSources = new Set(supports.map(([rawArticleId]) => evidenceById.get(rawArticleId)?.sourceId).filter(Boolean));
+      const contradictSources = new Set([...proposedEvidence].filter(([rawArticleId, stance]) => stance === 'CONTRADICTS' && evidenceById.get(rawArticleId)?.status !== 'DUPLICATE').map(([rawArticleId]) => evidenceById.get(rawArticleId)?.sourceId).filter(Boolean));
+      let reviewNotice: string | null = null;
+      if (classification === 'INDEPENDENTLY_CORROBORATED' && supportSources.size < 2) reviewNotice = 'A evidência foi salva, mas a alegação ficou como não verificada: faltam duas fontes independentes favoráveis.';
+      if (classification === 'CONFLICTING' && ![...supportSources].some((sourceId) => [...contradictSources].some((otherId) => otherId !== sourceId))) reviewNotice = 'A evidência foi salva, mas a alegação ficou como não verificada: falta registrar posições opostas de fontes independentes.';
+      if (classification === 'OFFICIAL' && !supports.some(([rawArticleId]) => evidenceById.get(rawArticleId)?.source.type === 'OFFICIAL')) reviewNotice = 'A evidência foi salva, mas a alegação ficou como não verificada: falta uma confirmação favorável de fonte oficial.';
+
       for (const item of evidenceUpdates) {
         const article = linkedArticles.find(({ id: articleId }) => articleId === item.rawArticleId);
         if (!article) continue;
@@ -140,25 +153,10 @@ export async function adminIntelligenceRoutes(app: FastifyInstance) {
         });
       }
 
-      const evidence = await transaction.claimEvidence.findMany({
-        where: { factClaimId: claimId },
-        select: { stance: true, rawArticle: { select: { status: true, source: { select: { id: true, type: true } } } } },
-      });
-      const independentEvidence = evidence.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE');
-      const supportSources = new Set(independentEvidence.filter(({ stance }) => stance === 'SUPPORTS').map(({ rawArticle }) => rawArticle.source.id));
-      const contradictSources = new Set(independentEvidence.filter(({ stance }) => stance === 'CONTRADICTS').map(({ rawArticle }) => rawArticle.source.id));
-      if (classification === 'INDEPENDENTLY_CORROBORATED' && supportSources.size < 2) {
-        throw new ApiError(409, 'INSUFFICIENT_INDEPENDENT_EVIDENCE', 'São necessárias evidências favoráveis de duas fontes independentes');
-      }
-      if (classification === 'CONFLICTING' && ![...supportSources].some((sourceId) => [...contradictSources].some((otherId) => otherId !== sourceId))) {
-        throw new ApiError(409, 'CONFLICTING_EVIDENCE_REQUIRED', 'Registre evidência favorável e contrária de fontes independentes');
-      }
-      if (classification === 'OFFICIAL' && !independentEvidence.some(({ stance, rawArticle }) => stance === 'SUPPORTS' && rawArticle.source.type === 'OFFICIAL')) {
-        throw new ApiError(409, 'OFFICIAL_SOURCE_REQUIRED', 'Essa classificação exige evidência favorável de uma fonte oficial cadastrada');
-      }
-      const updated = await transaction.factClaim.update({ where: { id: claimId }, data: { classification }, include: { evidence: true } });
-      await writeAudit(transaction, { actorId: actor.id, action: 'claim.review.updated', targetType: 'fact_claim', targetId: claimId, metadata: { clusterId: id, from: current.classification, to: classification, evidenceUpdates: evidenceUpdates.length } });
-      return { data: updated };
+      const savedClassification = reviewNotice ? 'UNVERIFIED' : classification;
+      const updated = await transaction.factClaim.update({ where: { id: claimId }, data: { classification: savedClassification }, include: { evidence: true } });
+      await writeAudit(transaction, { actorId: actor.id, action: 'claim.review.updated', targetType: 'fact_claim', targetId: claimId, metadata: { clusterId: id, from: current.classification, to: savedClassification, evidenceUpdates: evidenceUpdates.length, reviewNotice } });
+      return { data: { ...updated, reviewNotice } };
     });
   });
 }

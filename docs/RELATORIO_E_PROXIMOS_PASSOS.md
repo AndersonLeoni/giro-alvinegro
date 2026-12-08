@@ -12,6 +12,13 @@ Os 21 critérios do documento mestre estão discriminados em [ACCEPTANCE_AUDIT.m
 - Na revalidação local, `http://localhost:4000/health/live`, `/health/ready` (com PostgreSQL `ok`) e `http://localhost:3000/api/health` responderam `200`. `/noticias`, as duas matérias publicadas, sitemaps geral e de notícias também responderam `200`; builds API/web e schema Prisma passaram.
 - A auditoria editorial encontrou uma foto externa sem licença registrada na matéria da Copinha Feminina. Ela foi substituída por arte individual do projeto, registrada como mídia própria (1672 × 941), com versão e evento de auditoria; página, card da lista e otimizador Next.js foram verificados sem a URL externa anterior.
 
+## Revisão e publicação automáticas
+
+- Corrigido o salvamento de revisão: evidências agora são mantidas mesmo quando não sustentam a classificação solicitada; nesse caso, o sistema deixa a alegação como não verificada e explica o que falta, em vez de falhar sem preservar a revisão.
+- Ao salvar uma classificação elegível, a central inicia a geração do rascunho automaticamente e evita duplicar geração já concluída para a mesma pauta.
+- Matérias com nota 85+, duas fontes independentes e evidência favorável seguem para publicação automática após 30 segundos; o worker revalida nota, fontes e afirmações antes de publicar, enviando conteúdo que perdeu elegibilidade para quarentena.
+- A geração e a publicação automáticas foram compiladas e o Compose local recebeu os novos serviços. O fact-checking das evidências RSS continua com revisão humana; os resumos curtos não sustentam julgamento factual automático confiável.
+
 ## Conteúdo e limite de publicação
 
 - A leitura atual do banco registrou 2 matérias publicadas, 131 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
