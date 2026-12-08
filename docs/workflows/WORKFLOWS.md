@@ -20,6 +20,8 @@ n8n coordena agenda, chamadas e integrações; o backend valida domínio e persi
 | WF14 Social Distribution | Pós-publicação | Distribuir somente em canais com integração oficial ativa | Falha isolada; status não presume publicação social |
 | WF15 Share Card Generation | Pós-publicação | Gerar OG/feed/story, validar dimensões e gravar assets | Chave artigo/formato/template; falha não bloqueia notícia |
 
+**Estado do WF15:** ainda não há arquivo de workflow nem gatilho pós-publicação. Atualmente, os cards são gerados sob demanda pelo portal, gravados no volume persistente e registrados em `share_cards`; WF15 continua pendente para pré-geração automática após publicar.
+
 ## Operação
 
 - Fluxo único por responsabilidade; nomes e versões documentados.

@@ -1,6 +1,6 @@
 # Relatório de estado e passos para publicação
 
-Data da verificação: 7 de dezembro de 2026.
+Data da verificação: 8 de dezembro de 2026.
 
 Os 21 critérios do documento mestre estão discriminados em [ACCEPTANCE_AUDIT.md](ACCEPTANCE_AUDIT.md), com evidência atual e pendências de produção.
 
@@ -8,16 +8,16 @@ Os 21 critérios do documento mestre estão discriminados em [ACCEPTANCE_AUDIT.m
 
 - A consulta às matérias públicas usa a API versionada com timeout de 5 segundos, até três tentativas para falhas temporárias, cache desativado e logs de resposta inválida/indisponibilidade.
 - Categorias consultam a API filtrando pelo slug; sitemap geral e sitemap de notícias usam a listagem paginada de matérias publicadas.
-- O código local passou por `npm run test:unit` (8/8), `npm run db:validate`, `npm run build:api` e `npm run build:web`.
+- O código local passou por `npm run test:unit` (10/10), `npm run db:validate`, `npm run build:api` e `npm run build:web`.
 - Na revalidação local, `http://localhost:4000/health/live`, `/health/ready` (com PostgreSQL `ok`) e `http://localhost:3000/api/health` responderam `200`. `/noticias`, as duas matérias publicadas, sitemaps geral e de notícias também responderam `200`; builds API/web e schema Prisma passaram.
 - A auditoria editorial encontrou uma foto externa sem licença registrada na matéria da Copinha Feminina. Ela foi substituída por arte individual do projeto, registrada como mídia própria (1672 × 941), com versão e evento de auditoria; página, card da lista e otimizador Next.js foram verificados sem a URL externa anterior.
 
 ## Conteúdo e limite de publicação
 
-- A leitura atual do banco registrou 2 matérias publicadas, 111 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
-- Seis pautas abertas têm pelo menos duas fontes; duas têm alegações revisadas com evidência elegível e ambas já têm artigos associados. As quatro pautas restantes com múltiplas fontes continuam sem alegações revisadas favoravelmente.
-- As quatro fontes monitoradas estão ativas; houve 248 coletas nas últimas 24 horas e nenhuma falha. Gazeta Esportiva retornou 9 itens e Central do Timão 17; os feeds do GE e UOL retornaram zero itens nas 62 coletas de cada fonte. Portanto, o ambiente tem duas fontes produtivas nesse período, não quatro.
-- O feed oficial do Sou Timão (`https://soutimao.com.br/feed/`) foi descoberto no próprio site, retornou `200` com publicações recentes e não está bloqueado pelo `robots.txt`. Foi cadastrado no seed e no banco, mas permanece inativo até a ativação auditada no painel.
+- A leitura atual do banco registrou 2 matérias publicadas, 131 pautas abertas e 60 arquivadas. Pautas são oportunidades de apuração, não notícias completas.
+- Dezessete pautas abertas têm pelo menos duas fontes; duas têm alegações revisadas com evidência elegível e ambas já têm artigos associados. As outras quinze ainda não cumprem o gate de evidência para gerar novas matérias.
+- Quatro feeds estão ativos; cada um teve 144 coletas nas últimas 24 horas. Gazeta Esportiva retornou 17 itens, Central do Timão 50, GE e UOL zero. Cinco coletas da Gazeta falharam temporariamente por redirecionamentos em um intervalo; as oito coletas mais recentes tiveram sucesso. O ambiente tem duas fontes produtivas nesse período.
+- O feed oficial do Sou Timão (`https://soutimao.com.br/feed/`) foi descoberto no próprio site e validado como RSS público permitido; foi cadastrado no seed e no banco, mas permanece inativo até a ativação auditada no painel.
 - O site permanece com o conjunto atual de reportagens publicadas. Não foi seguro transformar a maioria das pautas em notícias: isso exigiria inventar detalhes, reaproveitar resumos de terceiros ou ignorar a revisão e o padrão editorial que o projeto exige.
 - Para ampliar a capa, siga processando novas coletas e transforme cada pauta que atingir os requisitos em rascunho editorial; depois revise imagem/arte, conteúdo substancial e fontes e publique pelo painel.
 - Todos os artigos públicos agora têm imagem individual registrada. A ilustração criada para a matéria feminina está em `apps/web/public/images/articles/corinthians-fluminense-copinha-2026.png`; ao migrar o conteúdo local, preservar também os registros de `media_assets` no banco.
@@ -27,7 +27,7 @@ Os 21 critérios do documento mestre estão discriminados em [ACCEPTANCE_AUDIT.m
 - Rotas públicas de categoria, SEO canônico, dados estruturados Organization/NewsArticle/BreadcrumbList, robots, sitemap e news sitemap.
 - A política editorial está acessível em `/politica-editorial`; a página “Sobre” foi atualizada. O canal de correções aparece como pendência pública até que o operador defina `EDITORIAL_CONTACT_EMAIL`.
 - Schema Organization global confirmado no layout; a página pública de política editorial foi publicada e a página “Sobre” deixou de informar incorretamente que o portal ainda não publica matérias. O endereço de correções está previsto em `EDITORIAL_CONTACT_EMAIL` e precisa ser preenchido antes do lançamento.
-- Artes de compartilhamento são PNG nos formatos OG/feed/story; capas raster locais são incorporadas e SVGs do projeto são rasterizados com textos incorporados removidos para não duplicar a manchete. Prévia, download, compartilhamento, UTMs e registro anônimo de eventos funcionam. Ainda faltam persistir as imagens geradas, gravar/atualizar `share_cards` e criar/ativar WF15.
+- Artes de compartilhamento são PNG nos formatos OG/feed/story; capas raster locais são incorporadas e SVGs do projeto são rasterizados sem duplicar a manchete. Prévia, download, compartilhamento, UTMs e registro anônimo de eventos funcionam. Os seis cards das duas matérias atuais foram pré-gerados; PNGs ficam no volume persistente e hashes/URLs/versões em `share_cards`. WF15 ainda falta para automatizar essa pré-geração no evento de publicação.
 - Newsletter com consentimento, double opt-in, descadastro, campanhas idempotentes e envio em lote via Resend; API administrativa e aba no painel.
 - Painel com indicadores editoriais, coleta, fontes, workflows, custos disponíveis, compartilhamentos e newsletter.
 - WF01 é o monitoramento de fontes e segue como único fluxo publicado. WF10 (`WF10 · Resumo diário do Timão`) e WF13 (`WF13 · Recuperação e registro de falhas`) estão importados no n8n local, mas inativos e sem credenciais. WF13 ainda precisa ser associado como Error Workflow do WF01; WF10 depende de Resend/remetente verificado e credencial Basic Auth.
@@ -35,6 +35,7 @@ Os 21 critérios do documento mestre estão discriminados em [ACCEPTANCE_AUDIT.m
 - Um teste integrado com dois títulos de paráfrase confirmou embeddings persistidos e agrupamento semântico entre editorias diferentes (score 0,968); os dados fictícios foram apagados ao final. A busca foi corrigida para considerar pautas recentes de outras editorias quando o embedding está disponível.
 - O portal local foi validado com os serviços saudáveis; as rotas de prontidão da API e saúde do site retornaram `200`. Os testes automatizados seguem registrados em [TEST_PLAN.md](TEST_PLAN.md).
 - A rasterização da capa SVG do Remo foi validada visualmente; os quatro endpoints de imagem da matéria (OG, feed, story e Open Graph) retornaram PNG `200` com dimensões de 1200×630, 1080×1350, 1080×1920 e 1200×630.
+- Em 08/12, a primeira chamada dos cards criou arquivos no volume Docker e registros no PostgreSQL; a segunda chamada reutilizou o mesmo PNG/hash. Os seis formatos das duas matérias retornaram `200`; Compose local e de produção validado com valores temporários.
 - Corrigida a validação de `NEWSLETTER_FROM_EMAIL`: agora aceita endereço simples ou nome de exibição, como `Giro Alvinegro <noticias@dominio>`. Testes unitários cobrem os formatos; a configuração da API aceitou o exemplo de produção e `docker compose -f docker-compose.production.yml config --quiet` passou com valores temporários.
 
 ## Implantação: passo a passo

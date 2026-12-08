@@ -17,7 +17,8 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 - `GET /articles/{slug}`: matéria publicada, imagem de capa licenciada, fontes atribuídas, categoria e datas.
 - `GET /categories/{slug}/articles`: feed publicado de uma editoria ativa.
 - `POST /newsletter/subscriptions`: cadastra e inicia double opt-in; resposta genérica para evitar enumeração.
-- `GET /share-cards/{articleSlug}?format=og|feed|story`: URL pública estável para card disponível.
+- `GET /noticia/{slug}/share/{format}` (portal): gera/reutiliza PNG OG/feed/story em volume durável; o uso registra o card no banco.
+- `POST /share-cards/register` (API, rede interna): registra hash, formato, URL pública e versão do template para matéria publicada; idempotente e limitado por IP.
 - `POST /events/share`: recebe apenas tipo/canal/campanha permitidos; rate limit, sem identificador pessoal.
 
 ## Administração

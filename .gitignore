@@ -10,5 +10,6 @@ coverage/
 *.log
 *.dump
 *.dump.age
+.share-cards/
 .DS_Store
 Thumbs.db

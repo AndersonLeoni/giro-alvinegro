@@ -9,7 +9,7 @@ PostgreSQL é a fonte de verdade; Prisma ORM 7 gerencia schema e migrações. Mo
 - `StoryCluster` N:M `RawArticle` via `ClusterArticle`; cluster tem assunto, tema heurístico, entidades, status, confiança e timestamps. `FactClaim` agrupa alegações candidatas e `ClaimEvidence` liga cada alegação à manchete/trecho e fonte original.
 - `Article` N:M `RawArticle` via `ArticleSource`; `Article` 1:N `ArticleVersion`; artigos também relacionam `Category`, `Tag`, `MediaAsset` e opcionalmente `StoryCluster`.
 - `AiGeneration` e `EditorialEvaluation`: modelo/prompt versionados, entradas referenciadas, saída estruturada, notas por critério e resultado; sem guardar segredos.
-- `ShareCard` pertence a `Article`, chave idempotente `(article_id, format, template_version)`; `ShareEvent` guarda evento agregado/minimizado, sem identidade de quem compartilhou.
+- `ShareCard` pertence a `Article`, chave idempotente `(article_id, format, template_version)`; a rota do portal armazena PNGs no volume `share_cards_data` e registra hash/URL na API. `ShareEvent` guarda evento agregado/minimizado, sem identidade de quem compartilhou.
 - `NewsletterSubscriber`, `NewsletterCampaign`, `NewsletterDelivery`: consentimento, estado de confirmação, descadastro e resultado do envio. Tokens de confirmação/descadastro devem ser armazenados como hash.
 - `WorkflowExecution`, `SystemLog`, `SystemMetric`, `SeoMetric`: rastreabilidade operacional com retenção definida.
 - `Entity`, `RawArticleEntity`, `StoryClusterEntity`: entidades extraídas e vínculos estruturados; extração semântica de alegações ainda está pendente.

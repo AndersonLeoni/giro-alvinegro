@@ -3,11 +3,19 @@ import { prisma } from '@giro-alvinegro/database';
 import { ApiError } from '../lib/errors.js';
 import { paginationSchema, parseInput } from '../lib/validation.js';
 import { z } from 'zod';
+import { environment } from '../config.js';
 
 const shareEventSchema = z.object({
   articleSlug: z.string().min(1).max(220),
   channel: z.enum(['WHATSAPP', 'INSTAGRAM', 'TELEGRAM', 'FACEBOOK', 'X', 'NATIVE', 'COPY_LINK', 'DOWNLOAD']),
   eventType: z.enum(['BUTTON_CLICK', 'PREVIEW', 'IMAGE_DOWNLOAD', 'NATIVE_SUCCESS', 'LINK_COPY']),
+}).strict();
+
+const shareCardRegistrationSchema = z.object({
+  articleSlug: z.string().min(1).max(220),
+  format: z.enum(['og', 'feed', 'story']),
+  imageHash: z.string().regex(/^[a-f0-9]{64}$/),
+  templateVersion: z.string().regex(/^ga-v[1-9]\d*$/),
 }).strict();
 
 const articleQuerySchema = paginationSchema.extend({
@@ -73,6 +81,34 @@ function publicArticle(article: {
 }
 
 export async function publicRoutes(app: FastifyInstance) {
+  app.post('/share-cards/register', {
+    config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+    schema: { tags: ['Compartilhamento'], summary: 'Registra card PNG já renderizado pelo portal' },
+  }, async (request, reply) => {
+    const input = parseInput(shareCardRegistrationSchema, request.body);
+    const article = await prisma.article.findFirst({
+      where: { slug: input.articleSlug, status: 'PUBLISHED', publishedAt: { not: null } },
+      select: { id: true, slug: true },
+    });
+    if (!article) throw new ApiError(404, 'NOT_FOUND', 'Matéria publicada não encontrada');
+
+    const format = input.format.toUpperCase() as 'OG' | 'FEED' | 'STORY';
+    const imageUrl = new URL(`/noticia/${encodeURIComponent(article.slug)}/share/${input.format}`, environment.SITE_PUBLIC_URL).toString();
+    const uniqueKey = { articleId_format_templateVersion: { articleId: article.id, format, templateVersion: input.templateVersion } };
+    const previous = await prisma.shareCard.findUnique({ where: uniqueKey, select: { id: true, imageHash: true, imageUrl: true, updatedAt: true } });
+    if (previous?.imageHash === input.imageHash && previous.imageUrl === imageUrl) {
+      return { data: { id: previous.id, imageUrl: previous.imageUrl, imageHash: previous.imageHash, updatedAt: previous.updatedAt, created: false } };
+    }
+
+    const card = await prisma.shareCard.upsert({
+      where: uniqueKey,
+      update: { imageUrl, imageHash: input.imageHash },
+      create: { articleId: article.id, format, imageUrl, imageHash: input.imageHash, templateVersion: input.templateVersion },
+      select: { id: true, imageUrl: true, imageHash: true, updatedAt: true },
+    });
+    return reply.code(previous ? 200 : 201).send({ data: { ...card, created: !previous } });
+  });
+
   app.post('/share-events', {
     schema: { tags: ['Público'], summary: 'Registra interação anônima de compartilhamento', body: { type: 'object', required: ['articleSlug', 'channel', 'eventType'], additionalProperties: false } },
   }, async (request, reply) => {

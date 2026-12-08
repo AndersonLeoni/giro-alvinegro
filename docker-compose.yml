@@ -97,6 +97,7 @@ services:
     environment:
       PORT: 3000
       INTERNAL_API_URL: http://api:4000
+      SHARE_CARD_STORAGE_DIR: /var/lib/giro/share-cards
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
       NEXT_PUBLIC_EDITORIAL_CONTACT_EMAIL: ${NEXT_PUBLIC_EDITORIAL_CONTACT_EMAIL:-}
     ports:
@@ -104,6 +105,7 @@ services:
     volumes:
       - ./apps/web:/app/apps/web
       - /app/apps/web/.next
+      - share_cards_data:/var/lib/giro/share-cards
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -114,3 +116,4 @@ services:
 volumes:
   postgres_data:
   n8n_data:
+  share_cards_data:

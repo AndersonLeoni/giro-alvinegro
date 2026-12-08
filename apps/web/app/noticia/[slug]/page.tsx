@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const article = await getPublishedArticle(slug);
   if (!article) return { title: 'Matéria não encontrada | Giro Alvinegro' };
-  const absoluteImage = new URL(`/noticia/${encodeURIComponent(article.slug)}/opengraph-image`, siteUrl).toString();
+  const absoluteImage = new URL(`/noticia/${encodeURIComponent(article.slug)}/share/og`, siteUrl).toString();
   return {
     title: article.seoTitle ?? `${article.title} | Giro Alvinegro`,
     description: article.seoDescription ?? article.summary ?? article.subtitle ?? 'Notícias do Corinthians com contexto e fontes consultadas.',
@@ -29,7 +29,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   if (!article) notFound();
 
   const articleUrl = new URL(`/noticia/${encodeURIComponent(article.slug)}`, siteUrl).toString();
-  const imageUrl = new URL(`/noticia/${encodeURIComponent(article.slug)}/opengraph-image`, siteUrl).toString();
+  const imageUrl = new URL(`/noticia/${encodeURIComponent(article.slug)}/share/og`, siteUrl).toString();
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -68,7 +68,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <div className="story-meta">Publicado em {formatPublishedDate(article.publishedAt)}</div>
         <figure className="story-hero">
           <Image
-            src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/opengraph-image`}
+            src={article.heroImage?.url ?? `/noticia/${encodeURIComponent(article.slug)}/share/og`}
             alt={article.heroImage?.alt ?? `Arte editorial original para ${article.title}`}
             width={article.heroImage?.width ?? 1600}
             height={article.heroImage?.height ?? 840}
