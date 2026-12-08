@@ -11,6 +11,8 @@ Os 21 critérios do documento mestre estão discriminados em [ACCEPTANCE_AUDIT.m
 - O código local passou por `npm run test:unit` (10/10), `npm run db:validate`, `npm run build:api` e `npm run build:web`.
 - Na revalidação local, `http://localhost:4000/health/live`, `/health/ready` (com PostgreSQL `ok`) e `http://localhost:3000/api/health` responderam `200`. `/noticias`, as duas matérias publicadas, sitemaps geral e de notícias também responderam `200`; builds API/web e schema Prisma passaram.
 - A auditoria editorial encontrou uma foto externa sem licença registrada na matéria da Copinha Feminina. Ela foi substituída por arte individual do projeto, registrada como mídia própria (1672 × 941), com versão e evento de auditoria; página, card da lista e otimizador Next.js foram verificados sem a URL externa anterior.
+- A geração editorial agora cria uma arte individual com Gemini Image, grava o PNG em volume persistente e vincula mídia própria à matéria. Agendamento e publicação recusam matérias sem imagem autorizada/individual; a matéria recém-gerada de Diego Cerri recebeu uma arte original e a página confirmou o arquivo carregando. Há três reportagens publicadas no banco após esse fluxo.
+- A rota `/media/articles/:filename` entrega as artes do volume compartilhado; backups de produção precisam preservar também `article_media_data`.
 
 ## Revisão e publicação automáticas
 

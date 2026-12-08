@@ -68,6 +68,7 @@ export function AdminDesk() {
   const [scheduledAtLocal, setScheduledAtLocal] = useState('');
   const [form, setForm] = useState<ArticleForm | null>(null);
   const [busy, setBusy] = useState(false);
+  const [generatingEditorial, setGeneratingEditorial] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -252,6 +253,23 @@ export function AdminDesk() {
     finally { setBusy(false); }
   }
 
+  async function generateDraftAfterReview(clusterId: string) {
+    setGeneratingEditorial(true);
+    setNotice('Revisão salva. A geração editorial está acontecendo em segundo plano; você pode continuar usando a central.');
+    try {
+      const { payload } = await adminRequest<{ article: { status: string }; reused?: boolean }>(`clusters/${clusterId}/generate-draft`, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': `admin-ui:auto-draft:${clusterId}:${crypto.randomUUID()}` },
+      });
+      setNotice(payload.data.article.status === 'SCHEDULED' ? 'Matéria gerada e aprovada; publicação automática iniciada.' : payload.data.reused ? 'A matéria desta pauta já está na fila editorial.' : 'Matéria gerada e encaminhada para avaliação editorial.');
+      setView((current) => current === 'clusters' ? 'articles' : current);
+      await refresh();
+    } catch (reason) {
+      setError(errorMessage(reason));
+      setNotice('A revisão foi salva. A geração automática falhou; consulte o erro e tente novamente pela pauta.');
+    } finally { setGeneratingEditorial(false); }
+  }
+
   async function reviewClaims(cluster: Cluster) {
     if (reviewCluster?.id === cluster.id) {
       setReviewCluster(null);
@@ -289,16 +307,10 @@ export function AdminDesk() {
       });
       setClaimDrafts((current) => ({ ...current, [claimId]: { ...current[claimId], classification: payload.data.classification } }));
       setReviewCluster((current) => current ? ({ ...current, claims: current.claims.map((claim) => claim.id === claimId ? { ...claim, classification: payload.data.classification, evidence: payload.data.evidence } : claim) }) : current);
-      setNotice(payload.data.reviewNotice ?? 'Revisão salva. Iniciando automaticamente a geração editorial.');
-      if (!payload.data.reviewNotice && ['OFFICIAL', 'INDEPENDENTLY_CORROBORATED', 'ATTRIBUTED'].includes(payload.data.classification) && reviewCluster.independentSourceCount >= 2) {
-        const { payload: generation } = await adminRequest<{ article: { status: string }; reused?: boolean }>(`clusters/${reviewCluster.id}/generate-draft`, {
-          method: 'POST',
-          headers: { 'Idempotency-Key': `admin-ui:auto-draft:${reviewCluster.id}:${crypto.randomUUID()}` },
-        });
-        setNotice(generation.data.article.status === 'SCHEDULED' ? 'Revisão salva. A matéria passou pelos critérios e sua publicação automática foi iniciada.' : generation.data.reused ? 'Revisão salva. A matéria já está na fila editorial.' : 'Revisão salva. A matéria foi gerada e seguirá para avaliação editorial.');
-        setView('articles');
-      }
+      const shouldGenerate = !payload.data.reviewNotice && ['OFFICIAL', 'INDEPENDENTLY_CORROBORATED', 'ATTRIBUTED'].includes(payload.data.classification) && reviewCluster.independentSourceCount >= 2;
+      setNotice(payload.data.reviewNotice ?? (shouldGenerate ? 'Revisão salva.' : 'Revisão salva e registrada no histórico editorial.'));
       await refresh();
+      if (shouldGenerate) void generateDraftAfterReview(reviewCluster.id);
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
@@ -401,7 +413,7 @@ export function AdminDesk() {
                       <div><a href={rawArticle.sourceUrl} target="_blank" rel="noreferrer">{rawArticle.source.name}: {rawArticle.title} ↗</a>{rawArticle.contentExcerpt && <p>{rawArticle.contentExcerpt}</p>}</div>
                       <label>Leitura da evidência<select value={draft?.stances[rawArticle.id] ?? 'MENTIONS'} disabled={busy} onChange={(event) => setClaimDrafts((current) => ({ ...current, [claim.id]: { ...current[claim.id], stances: { ...current[claim.id].stances, [rawArticle.id]: event.target.value as EvidenceStance } } }))}>{Object.entries(evidenceStanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                     </div>)}</div>
-                    <button className="admin-outline-button" onClick={() => void saveClaimReview(claim.id)} disabled={busy}>{busy ? 'Salvando…' : 'Salvar revisão'}</button>
+                    <button className="admin-outline-button" onClick={() => void saveClaimReview(claim.id)} disabled={busy || generatingEditorial}>{busy ? 'Salvando revisão…' : generatingEditorial ? 'Gerando matéria…' : 'Salvar revisão'}</button>
                   </article>;
                 })}
               </section>}

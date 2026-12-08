@@ -18,6 +18,7 @@ export async function publishDueArticles(limit = 50): Promise<{ published: numbe
         include: {
           evaluations: { orderBy: { createdAt: 'desc' }, take: 1 },
           sources: { include: { rawArticle: { select: { sourceId: true, status: true } } } },
+          heroMedia: { select: { publicUrl: true, licenseType: true } },
           storyCluster: {
             include: {
               claims: {
@@ -49,7 +50,8 @@ export async function publishDueArticles(limit = 50): Promise<{ published: numbe
         if (claim.classification === 'OFFICIAL') return supportingEvidence.some(({ rawArticle }) => rawArticle.source.type === 'OFFICIAL');
         return supportingSources.size >= 1;
       });
-      const eligible = Boolean(evaluation && evaluation.decision === 'ELIGIBLE' && evaluation.totalScore >= 85 && independentSourceCount >= 2 && !hasConflict && hasSupportedReviewedClaim);
+      const hasAuthorizedImage = Boolean(article.heroMedia?.publicUrl && article.heroMedia.licenseType !== 'UNKNOWN');
+      const eligible = Boolean(evaluation && evaluation.decision === 'ELIGIBLE' && evaluation.totalScore >= 85 && independentSourceCount >= 2 && hasAuthorizedImage && !hasConflict && hasSupportedReviewedClaim);
       const nextStatus = eligible ? 'PUBLISHED' : 'QUARANTINED';
       const key = `scheduled-publication:${article.id}:${article.version}`;
       const changed = await transaction.article.updateMany({
@@ -68,6 +70,7 @@ export async function publishDueArticles(limit = 50): Promise<{ published: numbe
             scheduledAt: article.scheduledAt.toISOString(),
             score: evaluation?.totalScore ?? null,
             sourceCount: independentSourceCount,
+            hasAuthorizedImage,
             reason: eligible ? null : 'Critérios editoriais deixaram de ser atendidos antes da publicação.',
           },
         },

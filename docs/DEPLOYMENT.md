@@ -25,6 +25,7 @@ JWT_SECRET=128_CARACTERES_HEXADECIMAIS_ALEATORIOS
 N8N_ENCRYPTION_KEY=CHAVE_BASE64_ALEATORIA_DE_32_BYTES
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.8-flash
+GEMINI_IMAGE_MODEL=gemini-3.1-flash-image
 INGESTION_SCHEDULER=api
 RESEND_API_KEY=
 NEWSLETTER_FROM_EMAIL=Giro Alvinegro <noticias@seudominio.com.br>
@@ -90,7 +91,7 @@ Importe WF13 e conecte-o como fluxo de erro no n8n depois de configurar uma cred
 
 Atualização: faça backup, atualize o checkout para uma versão revisada e rode `docker compose --env-file .env.production -f docker-compose.production.yml up -d --build`. A API aplica migrations pendentes antes de iniciar. Para verificar a saúde, use `docker compose ... ps` e `curl -fsS https://seudominio.com.br/api/health`.
 
-Antes de qualquer lançamento, configure backups criptografados e externos para `postgres_data` e `share_cards_data` e teste a restauração em um ambiente isolado. Preserve `n8n_data`, `caddy_data`, `caddy_config` e `.env.production` em recuperação. Nunca remova volumes com `down -v` em produção. Restrinja SSH, atualize o sistema operacional e mantenha Docker e imagens atualizados.
+Antes de qualquer lançamento, configure backups criptografados e externos para `postgres_data`, `share_cards_data` e `article_media_data` e teste a restauração em um ambiente isolado. Preserve `n8n_data`, `caddy_data`, `caddy_config` e `.env.production` em recuperação. Nunca remova volumes com `down -v` em produção. Restrinja SSH, atualize o sistema operacional e mantenha Docker e imagens atualizados.
 
 ## O que ainda depende do operador
 

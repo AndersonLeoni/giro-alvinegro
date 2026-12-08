@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { prisma } from '@giro-alvinegro/database';
 import { ApiError } from '../lib/errors.js';
 import { paginationSchema, parseInput } from '../lib/validation.js';
@@ -81,6 +83,19 @@ function publicArticle(article: {
 }
 
 export async function publicRoutes(app: FastifyInstance) {
+  app.get('/media/articles/:filename', {
+    config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
+    schema: { tags: ['Mídia'], summary: 'Entrega arte editorial original vinculada a uma matéria' },
+  }, async (request, reply) => {
+    const { filename } = parseInput(z.object({ filename: z.string().regex(/^[a-f0-9-]{36}\.png$/) }), request.params);
+    const media = await prisma.mediaAsset.findFirst({ where: { storageKey: `media/articles/${filename}`, publicUrl: `/media/articles/${filename}`, licenseType: { not: 'UNKNOWN' } }, select: { id: true } });
+    if (!media) throw new ApiError(404, 'NOT_FOUND', 'Imagem editorial não encontrada');
+    let image: Buffer;
+    try { image = await readFile(join(environment.ARTICLE_MEDIA_STORAGE_DIR, 'articles', filename)); }
+    catch { throw new ApiError(404, 'NOT_FOUND', 'Imagem editorial não encontrada'); }
+    return reply.type('image/png').header('Cache-Control', 'public, max-age=86400, immutable').header('X-Content-Type-Options', 'nosniff').send(image);
+  });
+
   app.post('/share-cards/register', {
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
     schema: { tags: ['Compartilhamento'], summary: 'Registra card PNG já renderizado pelo portal' },

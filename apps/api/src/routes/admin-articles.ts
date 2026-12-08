@@ -214,7 +214,7 @@ export async function adminArticleRoutes(app: FastifyInstance) {
     }
 
     const article = await prisma.$transaction(async (transaction) => {
-      const current = await transaction.article.findUnique({ where: { id }, include: { evaluations: { orderBy: { createdAt: 'desc' }, take: 1 }, sources: { include: { rawArticle: { select: { sourceId: true, status: true } } } } } });
+      const current = await transaction.article.findUnique({ where: { id }, include: { evaluations: { orderBy: { createdAt: 'desc' }, take: 1 }, sources: { include: { rawArticle: { select: { sourceId: true, status: true } } } }, heroMedia: { select: { publicUrl: true, licenseType: true } } } });
       if (!current) throw new ApiError(404, 'NOT_FOUND', 'Matéria não encontrada');
       if (current.status !== 'QUEUED') throw new ApiError(409, 'INVALID_STATE', 'A matéria precisa estar na fila editorial para ser agendada');
       if (current.version !== expected) throw new ApiError(412, 'PRECONDITION_FAILED', 'A matéria foi alterada; atualize os dados e tente novamente');
@@ -222,6 +222,7 @@ export async function adminArticleRoutes(app: FastifyInstance) {
       if (!evaluation || evaluation.decision !== 'ELIGIBLE' || evaluation.totalScore < 85) throw new ApiError(409, 'EDITORIAL_GATE_BLOCKED', 'A avaliação editorial não liberou o agendamento');
       const independentSourceCount = new Set(current.sources.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => rawArticle.sourceId)).size;
       if (independentSourceCount < 2) throw new ApiError(409, 'INSUFFICIENT_SOURCES', 'O agendamento exige evidências de pelo menos duas fontes independentes');
+      if (!current.heroMedia?.publicUrl || current.heroMedia.licenseType === 'UNKNOWN') throw new ApiError(409, 'ARTICLE_IMAGE_REQUIRED', 'Vincule uma foto autorizada ou arte editorial própria antes de agendar a matéria');
       const changed = await transaction.article.updateMany({ where: { id, version: expected, status: 'QUEUED' }, data: { status: 'SCHEDULED', scheduledAt, version: { increment: 1 } } });
       if (changed.count !== 1) throw new ApiError(409, 'INVALID_STATE', 'A matéria foi alterada por outra operação');
       const updated = await transaction.article.findUniqueOrThrow({ where: { id } });
@@ -255,6 +256,7 @@ export async function adminArticleRoutes(app: FastifyInstance) {
         include: {
           evaluations: { orderBy: { createdAt: 'desc' }, take: 1 },
           sources: { include: { rawArticle: { select: { sourceId: true, status: true } } } },
+          heroMedia: { select: { publicUrl: true, licenseType: true } },
         },
       });
       if (!current) throw new ApiError(404, 'NOT_FOUND', 'Matéria não encontrada');
@@ -266,6 +268,9 @@ export async function adminArticleRoutes(app: FastifyInstance) {
       const independentSourceCount = new Set(current.sources.filter(({ rawArticle }) => rawArticle.status !== 'DUPLICATE').map(({ rawArticle }) => rawArticle.sourceId)).size;
       if (independentSourceCount < 2) {
         throw new ApiError(409, 'INSUFFICIENT_SOURCES', 'A publicação exige evidências de pelo menos duas fontes independentes');
+      }
+      if (!current.heroMedia?.publicUrl || current.heroMedia.licenseType === 'UNKNOWN') {
+        throw new ApiError(409, 'ARTICLE_IMAGE_REQUIRED', 'Vincule uma foto autorizada ou arte editorial própria antes de publicar a matéria');
       }
 
       const publishedAt = new Date();

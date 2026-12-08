@@ -6,6 +6,7 @@ import { ApiError } from '../lib/errors.js';
 import { writeAudit } from './audit.js';
 import { z } from 'zod';
 import { editorialDecision, weightedScore } from './evaluation-score.js';
+import { generateEditorialArtwork } from './editorial-artwork.js';
 
 const promptVersion = 'editorial-ptbr-v2-visual-depth';
 const providerTimeoutMs = 9 * 60_000;
@@ -92,7 +93,7 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
       throw new ApiError(409, 'CLAIM_EVIDENCE_INCOMPLETE', 'Uma afirmação aprovada não tem evidência favorável suficiente');
     }
   }
-  const category = await prisma.category.findFirst({ where: { slug: cluster.topicKey ?? undefined, isActive: true }, select: { id: true } });
+  const category = await prisma.category.findFirst({ where: { slug: cluster.topicKey ?? undefined, isActive: true }, select: { id: true, name: true } });
   if (!category) throw new ApiError(409, 'CATEGORY_UNRESOLVED', 'A pauta não tem editoria ativa correspondente ao tema');
 
   const sources = nonDuplicate.map((raw) => ({ id: raw.id, sourceId: raw.sourceId, sourceName: raw.source.name, sourceType: raw.source.type, trustWeight: raw.source.trustWeight, title: raw.title, url: raw.canonicalUrl ?? raw.sourceUrl, publishedAt: raw.publishedAt?.toISOString() ?? null, excerpt: (raw.contentExcerpt ?? '').slice(0, 280) }));
@@ -123,14 +124,16 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
     const content = [articleData.introduction, ...articleData.sections.map(({ heading, body }) => `## ${heading}\n\n${body}`), articleData.conclusion].join('\n\n');
     const articleWordCount = content.trim().split(/\s+/).length;
     if (articleWordCount < 260) throw new Error('ARTICLE_TOO_SHORT');
+    const artwork = await generateEditorialArtwork({ title: articleData.title, summary: articleData.summary, category: category.name }).catch(() => { throw new Error('IMAGE_PROVIDER_UNAVAILABLE'); });
     const autoPublish = decision === 'ELIGIBLE' && score >= 85 && sourceIds.size >= 2;
     const status = autoPublish ? 'SCHEDULED' : decision === 'ELIGIBLE' ? 'QUEUED' : decision === 'REPROCESS' ? 'EVALUATING' : 'QUARANTINED';
     const scheduledAt = autoPublish ? new Date(Date.now() + 30_000) : null;
     const article = await prisma.$transaction(async (tx) => {
       const updatedGeneration = await tx.aiGeneration.update({ where: { id: generation.id }, data: { status: 'COMPLETED', output: articleData, promptTokens: response.usageMetadata?.promptTokenCount ?? null, completionTokens: response.usageMetadata?.candidatesTokenCount ?? null } });
+      const media = await tx.mediaAsset.create({ data: { storageKey: artwork.storageKey, publicUrl: artwork.publicUrl, mimeType: 'image/png', width: artwork.width, height: artwork.height, altText: artwork.altText, licenseType: 'OWNED', licenseSource: 'Arte editorial original gerada pelo Gemini para esta reportagem.', sha256: artwork.sha256 } });
       const created = await tx.article.create({ data: {
         slug: `${slugify(articleData.title)}-${randomUUID().slice(0, 8)}`, title: articleData.title, subtitle: articleData.subtitle, summary: articleData.summary, content,
-        status, scheduledAt, editorialScore: score, categoryId: category.id, storyClusterId: clusterId, seoTitle: articleData.seo.title, seoDescription: articleData.seo.description, seoKeywords: articleData.seo.keywords,
+        status, scheduledAt, editorialScore: score, categoryId: category.id, storyClusterId: clusterId, heroMediaId: media.id, seoTitle: articleData.seo.title, seoDescription: articleData.seo.description, seoKeywords: articleData.seo.keywords,
         generations: { connect: { id: updatedGeneration.id } },
         versions: { create: { version: 1, title: articleData.title, subtitle: articleData.subtitle, summary: articleData.summary, content, changeReason: 'Geração editorial estruturada com Gemini' } },
         sources: { create: sources.map((source, index) => ({ rawArticleId: source.id, isPrimary: index === 0, attributionText: source.sourceName })) },
@@ -151,6 +154,7 @@ export async function generateEditorialDraft(clusterId: string, actorId: string,
     await prisma.aiGeneration.update({ where: { id: generation.id }, data: { status: 'FAILED', errorCode: error instanceof Error && error.message === 'UNSUPPORTED_CLAIM_REFERENCE' ? 'UNSUPPORTED_CLAIM_REFERENCE' : error instanceof Error && error.message === 'INVALID_MODEL_OUTPUT' ? 'INVALID_MODEL_OUTPUT' : error instanceof Error && error.message === 'ARTICLE_TOO_SHORT' ? 'INSUFFICIENT_EDITORIAL_DETAIL' : timedOut ? 'AI_PROVIDER_TIMEOUT' : 'PROVIDER_OR_PERSISTENCE_ERROR' } }).catch(() => undefined);
     if (error instanceof ApiError) throw error;
     if (error instanceof Error && error.message === 'ARTICLE_TOO_SHORT') throw new ApiError(409, 'INSUFFICIENT_EDITORIAL_DETAIL', 'As evidências disponíveis ainda não sustentam uma reportagem com a profundidade mínima do portal. Acrescente fontes ou detalhes confirmados e tente novamente.');
+    if (error instanceof Error && error.message.startsWith('IMAGE_PROVIDER_')) throw new ApiError(502, 'EDITORIAL_IMAGE_GENERATION_FAILED', 'A revisão foi salva, mas não foi possível gerar a arte individual. A matéria não será publicada sem imagem; tente gerar novamente em instantes.');
     if (timedOut) throw new ApiError(504, 'AI_PROVIDER_TIMEOUT', 'O Gemini não respondeu em até 9 minutos. A geração foi encerrada; você pode tentar novamente.');
     throw new ApiError(502, 'EDITORIAL_GENERATION_FAILED', 'Não foi possível gerar uma matéria editorial válida. Tente novamente com uma nova chave de idempotência.');
   }

@@ -10,7 +10,7 @@ const sizes = {
   feed: { width: 1080, height: 1350 },
   story: { width: 1080, height: 1920 },
 } as const;
-const templateVersion = 'ga-v2';
+const templateVersion = 'ga-v3';
 const apiBaseUrl = (process.env.INTERNAL_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string; format: string }> }) {

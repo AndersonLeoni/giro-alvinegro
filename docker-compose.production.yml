@@ -39,7 +39,9 @@ services:
       INGESTION_SCHEDULER: ${INGESTION_SCHEDULER:-api}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_IMAGE_MODEL: ${GEMINI_IMAGE_MODEL:-gemini-3.1-flash-image}
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      ARTICLE_MEDIA_STORAGE_DIR: /var/lib/giro/article-media
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       NEWSLETTER_FROM_EMAIL: ${NEWSLETTER_FROM_EMAIL:-}
       SITE_PUBLIC_URL: ${SITE_URL:?Configure SITE_URL}
@@ -55,6 +57,8 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+    volumes:
+      - article_media_data:/var/lib/giro/article-media
   web:
     build:
       context: .
@@ -146,3 +150,4 @@ volumes:
   caddy_data:
   caddy_config:
   share_cards_data:
+  article_media_data:

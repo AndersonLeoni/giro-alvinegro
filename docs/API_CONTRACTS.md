@@ -15,6 +15,7 @@ Não retornar stack trace, segredo ou conteúdo bruto sensível. `requestId` cor
 - `GET /categories`: editorias ativas.
 - `GET /articles?category=&cursor=&limit=`: matérias publicadas, ordenadas por `publishedAt` desc; paginação cursor.
 - `GET /articles/{slug}`: matéria publicada, imagem de capa licenciada, fontes atribuídas, categoria e datas.
+- `GET /media/articles/{filename}`: entrega PNG editorial próprio previamente vinculado e registrado no banco.
 - `GET /categories/{slug}/articles`: feed publicado de uma editoria ativa.
 - `POST /newsletter/subscriptions`: cadastra e inicia double opt-in; resposta genérica para evitar enumeração.
 - `GET /noticia/{slug}/share/{format}` (portal): gera/reutiliza PNG OG/feed/story em volume durável; o uso registra o card no banco.

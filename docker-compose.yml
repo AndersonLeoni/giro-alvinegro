@@ -71,7 +71,9 @@ services:
       INGESTION_SCHEDULER: ${INGESTION_SCHEDULER:-api}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_IMAGE_MODEL: ${GEMINI_IMAGE_MODEL:-gemini-3.1-flash-image}
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      ARTICLE_MEDIA_STORAGE_DIR: /var/lib/giro/article-media
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       NEWSLETTER_FROM_EMAIL: ${NEWSLETTER_FROM_EMAIL:-}
       SITE_PUBLIC_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
@@ -80,6 +82,7 @@ services:
       - "127.0.0.1:4000:4000"
     volumes:
       - ./apps/api:/app/apps/api
+      - article_media_data:/var/lib/giro/article-media
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/live').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -106,6 +109,7 @@ services:
       - ./apps/web:/app/apps/web
       - /app/apps/web/.next
       - share_cards_data:/var/lib/giro/share-cards
+      - article_media_data:/var/lib/giro/article-media:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -117,3 +121,4 @@ volumes:
   postgres_data:
   n8n_data:
   share_cards_data:
+  article_media_data:
