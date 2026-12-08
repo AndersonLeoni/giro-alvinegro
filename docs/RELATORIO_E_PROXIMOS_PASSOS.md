@@ -25,7 +25,7 @@ Data da verificação: 7 de dezembro de 2026.
 - Artes de compartilhamento OG, feed e story usam a imagem raster local da matéria quando disponível; prévia/baixar/compartilhar, UTMs e registro anônimo de eventos continuam conectados.
 - Newsletter com consentimento, double opt-in, descadastro, campanhas idempotentes e envio em lote via Resend; API administrativa e aba no painel.
 - Painel com indicadores editoriais, coleta, fontes, workflows, custos disponíveis, compartilhamentos e newsletter.
-- WF01 é o monitoramento de fontes. O WF13 foi importado no n8n local como `WF13 · Recuperação e registro de falhas` e permanece inativo, sem credencial e sem associação como Error Workflow. O WF10 (newsletter) tem export versionado, mas a importação local não foi concluída; segue inativo até configurar Resend, remetente verificado e Basic Auth.
+- WF01 é o monitoramento de fontes e segue como único fluxo publicado. WF10 (`WF10 · Resumo diário do Timão`) e WF13 (`WF13 · Recuperação e registro de falhas`) estão importados no n8n local, mas inativos e sem credenciais. WF13 ainda precisa ser associado como Error Workflow do WF01; WF10 depende de Resend/remetente verificado e credencial Basic Auth.
 
 ## Implantação: passo a passo
 
@@ -34,7 +34,7 @@ Data da verificação: 7 de dezembro de 2026.
 3. Criar `.env.production` a partir dos campos de [DEPLOYMENT.md](DEPLOYMENT.md), gerar senhas/chaves inéditas no próprio host e nunca adicionar esse arquivo ao Git. Incluir os valores de produção de `SITE_DOMAIN`, `SITE_URL`, PostgreSQL, `JWT_SECRET`, `N8N_ENCRYPTION_KEY`, Gemini quando desejado, `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL` e `SITE_PUBLIC_URL`.
 4. Validar e iniciar: `docker compose --env-file .env.production -f docker-compose.production.yml config` e depois `docker compose --env-file .env.production -f docker-compose.production.yml up -d --build`.
 5. Acompanhar `ps` e logs; criar admin com `docker compose --env-file .env.production -f docker-compose.production.yml exec api npm run admin:create`.
-6. Validar HTTPS e páginas, registrar/verificar Search Console e analytics se desejado. Importar WF01 e WF10 conforme [WORKFLOWS.md](workflows/WORKFLOWS.md); revisar o WF13 já importado no n8n local. Configurar credenciais e ativar somente após teste, sem duplicar o agendamento da API.
+6. Validar HTTPS e páginas, registrar/verificar Search Console e analytics se desejado. Conferir os WF10 e WF13 já importados no n8n; importar WF01 conforme [WORKFLOWS.md](workflows/WORKFLOWS.md) apenas se for substituir o agendamento da API. Configurar credenciais e ativar somente após teste, sem duplicar agendamentos.
 7. Configurar backups criptografados externos do Postgres e n8n, executar um teste de restauração isolado e só então considerar o lançamento operacional.
 
 ## Dependências externas ainda necessárias
@@ -42,5 +42,5 @@ Data da verificação: 7 de dezembro de 2026.
 - O portal não está público: faltam domínio, VPS, DNS e execução do deploy.
 - Newsletter exige chave Resend, remetente verificado, SPF/DKIM/DMARC e canal de contato editorial real na política de privacidade. Até isso, não divulgar o cadastro nem disparar campanhas.
 - Search Console e Analytics exigem propriedade/IDs; visitas e telemetria de aberturas/cliques também dependem das integrações apropriadas.
-- WF01 ainda requer importação/configuração no n8n se for substituir o agendamento embutido da API. WF13 está importado localmente, mas precisa de credencial `workflows:write`, associação ao WF01 e teste; não automatiza retry. WF10 ainda precisa ser importado e exige credencial administrativa, Resend e remetente autenticado.
+- WF10 e WF13 estão importados localmente, mas precisam de credenciais e testes antes de qualquer ativação; WF10 depende de Resend/remetente autenticado, e WF13 precisa de `workflows:write` e associação ao WF01. WF13 ainda registra falhas, mas não automatiza retry. WF01 só deve ser importado/ativado se substituir o agendamento da API.
 - Suíte de integração/E2E/carga, auditoria de segurança, backup/restauração, licenças de imagens e validação final em domínio real seguem pendentes.

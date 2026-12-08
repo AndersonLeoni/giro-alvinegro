@@ -16,7 +16,7 @@ n8n coordena agenda, chamadas e integrações; o backend valida domínio e persi
 | WF10 Newsletter | Diária, horário configurável (inicial 07:30) | Montar edição, enviar via provedor, registrar resultado | Consentimento e dedupe campanha/destinatário |
 | WF11 SEO Monitoring | Agenda configurável | Consultar métricas somente com integração configurada | Limite de API e registro de origem |
 | WF12 System Monitoring | Agenda curta configurável | Health checks, filas, custos e atrasos | Alertas sem segredos ou PII |
-| WF13 Failure Recovery | Falhas elegíveis | Reenfileirar com teto, backoff e DLQ/quarentena | Não repetir efeitos não idempotentes |
+| WF13 Failure Recovery | Falhas recebidas pelo Error Workflow | Autenticar e registrar execução de falha sanitizada no backend | Registro é idempotente; não faz retry automático |
 | WF14 Social Distribution | Pós-publicação | Distribuir somente em canais com integração oficial ativa | Falha isolada; status não presume publicação social |
 | WF15 Share Card Generation | Pós-publicação | Gerar OG/feed/story, validar dimensões e gravar assets | Chave artigo/formato/template; falha não bloqueia notícia |
 
@@ -48,10 +48,10 @@ O agendador da API continua como padrão (`INGESTION_SCHEDULER=api`) até WF01 e
 
 ## WF10 — Newsletter diária (preparado, inativo)
 
-O JSON em `infrastructure/n8n/workflows/WF10-daily-newsletter.json` chama o endpoint protegido de montagem/envio diário, com agenda inicial às 07:30. Antes de importar, configure `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL` em domínio com SPF/DKIM/DMARC válidos e `SITE_PUBLIC_URL`; crie no n8n uma credencial Basic Auth de uma conta com `newsletter:manage`, selecione-a no nó de autenticação, importe o fluxo e mantenha-o inativo até validar consentimento e entrega em uma caixa de teste. O serviço da API também agenda a campanha quando a configuração Resend está presente; portanto, não habilite o agendamento da API e WF10 simultaneamente. O envio usa destinatários confirmados, lotes limitados e chave idempotente por destinatário/campanha.
+O JSON em `infrastructure/n8n/workflows/WF10-daily-newsletter.json` chama o endpoint protegido de montagem/envio diário, com agenda inicial às 07:30. O fluxo já está importado no n8n local e inativo. Configure `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL` em domínio com SPF/DKIM/DMARC válidos e `SITE_PUBLIC_URL`; crie uma credencial Basic Auth de conta com `newsletter:manage` e selecione-a no nó de autenticação. Mantenha o fluxo inativo até validar consentimento e entrega em uma caixa de teste. O serviço da API também agenda a campanha quando Resend está configurado; portanto, não habilite ambos os agendadores. Para outra instância, importe o JSON e repita a configuração. O envio usa destinatários confirmados, lotes limitados e chave idempotente por destinatário/campanha.
 
 ## WF13 — Recuperação de falhas (preparado, inativo)
 
-O JSON em `infrastructure/n8n/workflows/WF13-failure-recovery.json` registra falhas sanitizadas de workflows no backend. Importe-o, configure credencial Basic Auth com `workflows:write` no nó de chamada, associe-o como Error Workflow de WF01 e execute um teste controlado. A exportação não guarda credenciais. Esse fluxo ainda não faz retry automático; recuperação operacional e reprocessamento devem respeitar a idempotência do endpoint de origem.
+O JSON em `infrastructure/n8n/workflows/WF13-failure-recovery.json` registra falhas sanitizadas de workflows no backend. Está importado localmente e inativo. Configure credencial Basic Auth com `workflows:write` no nó de chamada, associe-o como Error Workflow do WF01 e execute um teste controlado antes de ativá-lo. Para outra instância, importe o JSON e repita a configuração. A exportação não guarda credenciais e o fluxo não faz retry automático; recuperação operacional e reprocessamento devem respeitar a idempotência do endpoint de origem.
 
-**Estado local em 07/12/2026:** já importado no n8n local com o nome `WF13 · Recuperação e registro de falhas`. Continua inativo e sem credencial; ainda falta associá-lo ao WF01 e fazer teste controlado. O WF10 permanece apenas versionado no repositório; a tentativa de importação local não carregou o workflow.
+**Estado local em 07/12/2026:** WF13 está importado no n8n com o nome `WF13 · Recuperação e registro de falhas`. Continua inativo e sem credencial; ainda falta associá-lo ao WF01 e fazer teste controlado. WF10 também foi importado com o nome `WF10 · Resumo diário do Timão`, mas segue inativo até configurar credencial e validar Resend, remetente e consentimento.
