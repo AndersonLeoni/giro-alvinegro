@@ -15,7 +15,7 @@ const reviewSchema = z.object({
 
 let active = false;
 
-export async function processAutomaticEditorialPipeline(limit = 3) {
+export async function processAutomaticEditorialPipeline(limit = 1) {
   if (active || !environment.GEMINI_API_KEY) return { reviewed: 0, generated: 0, skipped: 0 };
   active = true;
   let reviewed = 0;
@@ -49,6 +49,24 @@ export async function processAutomaticEditorialPipeline(limit = 3) {
         const reviewedIds = new Set(alreadyReviewed.map(({ targetId }) => targetId));
         pendingClaims = pendingClaims.filter(({ id }) => !reviewedIds.has(id));
       }
+
+      const hasEligibleClaim = cluster.claims.some(({ classification }) => ['OFFICIAL', 'INDEPENDENTLY_CORROBORATED', 'ATTRIBUTED'].includes(classification));
+      if (!pendingClaims.length && !hasEligibleClaim) continue;
+      if (cluster.claims.some(({ classification }) => classification === 'CONFLICTING')) continue;
+
+      const rollingWindow = new Date(Date.now() - 24 * 60 * 60_000);
+      const recentAttempts = await prisma.auditLog.count({ where: { action: 'editorial.pipeline.attempt.started', createdAt: { gte: rollingWindow } } });
+      if (recentAttempts >= environment.EDITORIAL_PIPELINE_DAILY_LIMIT) break;
+      try {
+        await writeAudit(prisma, {
+          actorId: null,
+          action: 'editorial.pipeline.attempt.started',
+          targetType: 'story_cluster',
+          targetId: cluster.id,
+          idempotencyKey: `editorial-pipeline:${cluster.id}:${new Date().toISOString().slice(0, 10)}`,
+          metadata: { rollingWindowHours: 24, configuredLimit: environment.EDITORIAL_PIPELINE_DAILY_LIMIT },
+        });
+      } catch { continue; }
 
       if (pendingClaims.length) try {
         const ai = new GoogleGenAI({ apiKey: environment.GEMINI_API_KEY, httpOptions: { timeout: 90_000, retryOptions: { attempts: 1 } } });

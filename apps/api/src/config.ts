@@ -9,6 +9,8 @@ const environmentSchema = z.object({
   JWT_SECRET: z.string().min(64),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
   INGESTION_SCHEDULER: z.enum(['api', 'n8n']).default('api'),
+  EDITORIAL_PIPELINE_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
+  EDITORIAL_PIPELINE_DAILY_LIMIT: z.coerce.number().int().min(1).max(100).default(3),
   GEMINI_API_KEY: z.preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.string().trim().min(1).optional()),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
   GEMINI_IMAGE_MODEL: z.string().trim().min(1).default('gemini-3.1-flash-image'),

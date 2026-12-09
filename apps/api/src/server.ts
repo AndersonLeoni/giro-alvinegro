@@ -99,10 +99,10 @@ if (environment.INGESTION_SCHEDULER === 'api') {
 }
 
 const automaticEditorialTimer = setInterval(() => {
-  void processAutomaticEditorialPipeline(3).then((result) => {
+  void processAutomaticEditorialPipeline(1).then((result) => {
     if (result.reviewed || result.generated || result.skipped) app.log.info(result, 'Pipeline editorial automático executado');
   }).catch((error: unknown) => app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Falha ao verificar pautas para publicação automática'));
-}, 60_000);
+}, environment.EDITORIAL_PIPELINE_INTERVAL_MINUTES * 60_000);
 automaticEditorialTimer.unref();
 
 const scheduledPublishingTimer = setInterval(() => {
